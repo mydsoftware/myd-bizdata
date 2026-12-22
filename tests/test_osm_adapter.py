@@ -3,9 +3,8 @@ import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
 
-from myd_bizdata.core.models import SourceDefinition, SourceKind
 from myd_bizdata.core.registry import SourceRegistry
-from myd_bizdata.sdk import ExtractionRunner, PermanentExtractionError, RetryPolicy
+from myd_bizdata.sdk import ExtractionRunner, PermanentExtractionError, RetryPolicy, SourceNotApprovedError
 from myd_bizdata.adapters.osm import (
     LICENSE_ID, SOURCE_ID, OpenStreetMapAdapter, build_osm_source,
 )
@@ -117,7 +116,7 @@ class OSMAdapterTests(unittest.IsolatedAsyncioTestCase):
         source = build_osm_source(endpoint=ENDPOINT, endpoint_policy_url=POLICY)
         with patch.object(adapter(), "_request_json", return_value={"elements": []}):
             runner = ExtractionRunner(SourceRegistry([source]), min_interval_seconds=0)
-            with self.assertRaises(Exception):
+            with self.assertRaises(SourceNotApprovedError):
                 await runner.run(adapter())
 
     async def test_invalid_response_shape_is_rejected(self):
