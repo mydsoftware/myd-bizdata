@@ -82,7 +82,7 @@ class IngestionRepository:
             ).fetchone()
             if source is None:
                 raise KeyError(f"منبع ثبت نشده است: {source_id}")
-            if not source["enabled"] or source["reviewed_at"] is None:
+            if enabled and (not source["enabled"] or source["reviewed_at"] is None):
                 raise PermissionError(f"منبع {source_id!r} هنوز بازبینی و فعال نشده است")
             row = conn.execute(
                 """
