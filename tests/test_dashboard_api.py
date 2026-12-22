@@ -63,6 +63,12 @@ class DashboardApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertTrue(response.content.startswith(bytes([239, 187, 191])))
         self.assertIn(b"'=HYPERLINK(1)", response.content)
+    def test_csv_export_neutralizes_tab_prefixed_cells(self):
+        self.repository.items[0]["name"] = "\t=1+1"
+        response = self.client.get("/api/v1/businesses/export.csv")
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(b"'\\t=1+1", response.content)
+
     def test_xlsx_export_is_valid_and_formula_safe(self):
         self.repository.items[0]["name"] = "=1+1"
         response = self.client.get("/api/v1/businesses/export.xlsx")
