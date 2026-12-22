@@ -8,7 +8,7 @@ version = "0.1.0"
 description = "Business data core for MYD BizData"
 readme = "README.md"
 requires-python = ">=3.11"
-license = { text = "License decision pending; see repository documentation." }
+license = "LicenseRef-Not-Selected"
 authors = [{ name = "MYD Software" }]
 dependencies = []
 
