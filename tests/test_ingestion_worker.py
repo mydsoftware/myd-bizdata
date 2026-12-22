@@ -92,6 +92,13 @@ class PermanentFailureAdapter:
         raise PermanentExtractionError("policy blocked")
 
 
+class InvalidConfigAdapter:
+    source_id = "worker.test"
+
+    async def extract(self, context):
+        raise ValueError("invalid adapter configuration")
+
+
 class WorkerTests(unittest.IsolatedAsyncioTestCase):
     async def test_successful_job_persists_records_and_completes(self):
         repository = FakeRepository()
@@ -109,6 +116,13 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(await worker.run_once())
         self.assertTrue(any(event[0] == "permanent" for event in repository.events))
         self.assertIn(("health", "failed"), repository.events)
+
+    async def test_non_retryable_adapter_error_is_not_requeued(self):
+        repository = FakeRepository()
+        worker = IngestionWorker(repository, {InvalidConfigAdapter.source_id: InvalidConfigAdapter()},
+                                 worker_id="test-worker", min_interval_seconds=0)
+        self.assertTrue(await worker.run_once())
+        self.assertTrue(any(event[0] == "permanent" for event in repository.events))
 
     async def test_missing_adapter_fails_closed(self):
         repository = FakeRepository()
