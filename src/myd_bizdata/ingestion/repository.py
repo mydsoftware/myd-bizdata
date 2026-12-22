@@ -417,3 +417,11 @@ class IngestionRepository:
             "recent_runs": [dict(row) for row in runs],
             "jobs": {row["status"]: int(row["count"]) for row in jobs},
         }
+
+    def fail_job_permanently(self, job_id: UUID, error: Exception) -> None:
+        with self._connect() as conn:
+            conn.execute(
+                "UPDATE extraction_jobs SET status='failed',locked_by=NULL,locked_at=NULL,"
+                "last_error=%s,updated_at=now() WHERE job_id=%s",
+                [f"{type(error).__name__}: {error}"[:2000], job_id],
+            )
