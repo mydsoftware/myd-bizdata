@@ -59,6 +59,11 @@ class OSMAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("32.35,48.35,32.45,48.5", query)
         self.assertIn('nwr["shop"]', query)
         self.assertIn("[out:json]", query)
+        self.assertIn("out tags center;", query)
+        with self.assertRaises(ValueError):
+            OpenStreetMapAdapter(
+                endpoint=ENDPOINT, south=0, west=0, north=2, east=1, city="X"
+            )
         with self.assertRaises(ValueError):
             adapter(tags=('name")];out;(',))
 
