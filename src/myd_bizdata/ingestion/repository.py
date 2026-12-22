@@ -55,11 +55,14 @@ class IngestionRepository:
             raise ValueError("max_attempts باید حداقل یک باشد")
         job_id = uuid4()
         with self._connect() as conn:
-            exists = conn.execute(
-                "SELECT 1 FROM source_registry WHERE source_id=%s", [source_id]
+            source = conn.execute(
+                "SELECT enabled,reviewed_at FROM source_registry WHERE source_id=%s",
+                [source_id],
             ).fetchone()
-            if exists is None:
+            if source is None:
                 raise KeyError(f"منبع ثبت نشده است: {source_id}")
+            if not source["enabled"] or source["reviewed_at"] is None:
+                raise PermissionError(f"منبع {source_id!r} هنوز بازبینی و فعال نشده است")
             conn.execute(
                 "INSERT INTO extraction_jobs (job_id,source_id,scheduled_at,max_attempts) "
                 "VALUES (%s,%s,%s,%s)",
@@ -73,10 +76,14 @@ class IngestionRepository:
             raise ValueError("حداقل فاصله زمان‌بندی ۶۰ ثانیه است")
         schedule_id = uuid4()
         with self._connect() as conn:
-            if conn.execute(
-                "SELECT 1 FROM source_registry WHERE source_id=%s", [source_id]
-            ).fetchone() is None:
+            source = conn.execute(
+                "SELECT enabled,reviewed_at FROM source_registry WHERE source_id=%s",
+                [source_id],
+            ).fetchone()
+            if source is None:
                 raise KeyError(f"منبع ثبت نشده است: {source_id}")
+            if not source["enabled"] or source["reviewed_at"] is None:
+                raise PermissionError(f"منبع {source_id!r} هنوز بازبینی و فعال نشده است")
             row = conn.execute(
                 """
                 INSERT INTO extraction_schedules
@@ -100,10 +107,12 @@ class IngestionRepository:
         with self._connect() as conn:
             schedules = conn.execute(
                 """
-                SELECT schedule_id,source_id FROM extraction_schedules
-                WHERE enabled=TRUE AND next_run_at<=now()
-                ORDER BY next_run_at
-                FOR UPDATE SKIP LOCKED LIMIT %s
+                SELECT s.schedule_id,s.source_id FROM extraction_schedules AS s
+                JOIN source_registry AS r USING (source_id)
+                WHERE s.enabled=TRUE AND s.next_run_at<=now()
+                  AND r.enabled=TRUE AND r.reviewed_at IS NOT NULL
+                ORDER BY s.next_run_at
+                FOR UPDATE OF s SKIP LOCKED LIMIT %s
                 """,
                 [limit],
             ).fetchall()
