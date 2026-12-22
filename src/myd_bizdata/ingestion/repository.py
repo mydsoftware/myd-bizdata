@@ -36,7 +36,7 @@ class IngestionRepository:
         with self._connect() as conn:
             rows = conn.execute(
                 "SELECT source_id,name,kind,homepage,license_id,terms_url,attribution,"
-                "enabled,reviewed_at,notes FROM source_registry ORDER BY source_id"
+                "enabled,reviewed_at,notes,endpoint_url FROM source_registry ORDER BY source_id"
             ).fetchall()
         return [
             SourceDefinition(
@@ -44,7 +44,7 @@ class IngestionRepository:
                 kind=SourceKind(row["kind"]), homepage=row["homepage"],
                 license_id=row["license_id"], terms_url=row["terms_url"],
                 attribution=row["attribution"], enabled=row["enabled"],
-                reviewed_at=row["reviewed_at"], notes=row["notes"],
+                reviewed_at=row["reviewed_at"], notes=row["notes"], endpoint_url=row["endpoint_url"],
             )
             for row in rows
         ]
@@ -438,7 +438,7 @@ class IngestionRepository:
                 ON CONFLICT (source_id) DO NOTHING
                 """,
                 [source.source_id, source.name, source.kind.value, source.homepage,
-                 source.license_id, source.terms_url, source.attribution, source.notes],
+                 source.license_id, source.terms_url, source.attribution, source.notes, source.endpoint_url],
             )
             current = conn.execute(
                 "SELECT license_id,terms_url FROM source_registry WHERE source_id=%s",
