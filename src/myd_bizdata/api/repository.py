@@ -6,6 +6,8 @@ from uuid import UUID
 import psycopg
 from psycopg.rows import dict_row
 
+from myd_bizdata.core.normalization import normalize_phone, normalize_text
+
 class DatabaseNotConfigured(RuntimeError):
     """Raised when DATABASE_URL is absent."""
 
@@ -24,11 +26,13 @@ class PostgresBusinessRepository:
                active=None, south=None, west=None, north=None, east=None):
         clauses: list[str] = []
         params: list[Any] = []
-        if q and q.strip():
+        normalized_q = normalize_text(q)
+        if normalized_q:
             clauses.append("(name ILIKE %s OR COALESCE(category,'') ILIKE %s "
                            "OR COALESCE(city,'') ILIKE %s OR COALESCE(address,'') ILIKE %s "
-                           "OR COALESCE(phone,'') ILIKE %s)")
-            params.extend([f"%{q.strip()}%"] * 5)
+                           "OR COALESCE(phone,'') LIKE %s)")
+            phone_query = normalize_phone(q) or normalized_q
+            params.extend([f"%{normalized_q}%"] * 4 + [f"%{phone_query}%"])
         for column, value in (("category", category), ("city", city),
                               ("region", region), ("country_code", country_code)):
             if value and value.strip():
