@@ -30,6 +30,11 @@ class IngestionPostgresTests(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute(
+                "DELETE FROM businesses WHERE business_id IN "
+                "(SELECT business_id FROM business_sources WHERE source_id=%s)",
+                [cls.source_id],
+            )
             conn.execute("DELETE FROM extraction_jobs WHERE source_id=%s", [cls.source_id])
             conn.execute("DELETE FROM extraction_schedules WHERE source_id=%s", [cls.source_id])
             conn.execute("DELETE FROM source_health WHERE source_id=%s", [cls.source_id])
