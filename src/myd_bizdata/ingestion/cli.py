@@ -6,9 +6,6 @@ import argparse
 import asyncio
 import os
 import socket
-import sys
-from datetime import datetime, timezone
-
 from myd_bizdata.adapters.osm import OpenStreetMapAdapter, build_osm_source
 from .repository import IngestionRepository
 from .worker import IngestionWorker
