@@ -1,6 +1,6 @@
 """FastAPI search, detail, dashboard and export endpoints."""
 from __future__ import annotations
-import csv, io, os
+import csv, io
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
