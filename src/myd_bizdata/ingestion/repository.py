@@ -157,15 +157,17 @@ class IngestionRepository:
             row = conn.execute(
                 """
                 WITH candidate AS (
-                    SELECT job_id FROM extraction_jobs
-                    WHERE status='queued' AND scheduled_at<=now() AND attempts<max_attempts
+                    SELECT queued.job_id FROM extraction_jobs AS queued
+                    JOIN source_registry AS src ON src.source_id=queued.source_id
+                    WHERE queued.status='queued' AND queued.scheduled_at<=now()
+                      AND queued.attempts<queued.max_attempts
+                      AND src.enabled=TRUE AND src.reviewed_at IS NOT NULL
                       AND NOT EXISTS (
                           SELECT 1 FROM extraction_jobs AS active
-                          WHERE active.source_id=extraction_jobs.source_id
-                            AND active.status='running'
+                          WHERE active.source_id=queued.source_id AND active.status='running'
                       )
-                    ORDER BY scheduled_at,created_at
-                    FOR UPDATE SKIP LOCKED LIMIT 1
+                    ORDER BY queued.scheduled_at,queued.created_at
+                    FOR UPDATE OF queued,src SKIP LOCKED LIMIT 1
                 )
                 UPDATE extraction_jobs AS job SET status='running',
                     attempts=job.attempts+1,locked_by=%s,locked_at=now(),updated_at=now()
