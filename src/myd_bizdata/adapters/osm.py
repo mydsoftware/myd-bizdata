@@ -111,6 +111,7 @@ class OpenStreetMapAdapter:
         self.max_elements = max_elements
         self.user_agent = user_agent
         self.tags = tuple(dict.fromkeys(tags))
+        self._request_lock = asyncio.Lock()
 
     def build_query(self) -> str:
         bbox = f"{self.south},{self.west},{self.north},{self.east}"
@@ -124,8 +125,9 @@ class OpenStreetMapAdapter:
     async def extract(self, context: ExtractionContext) -> tuple[ExtractedRecord, ...]:
         if context.source.source_id != self.source_id:
             raise PermanentExtractionError("source_id در context با Adapter هم‌خوان نیست")
-        await context.rate_limiter.acquire()
-        payload = await asyncio.to_thread(self._request_json)
+        async with self._request_lock:
+            await context.rate_limiter.acquire()
+            payload = await asyncio.to_thread(self._request_json)
         elements = payload.get("elements")
         if not isinstance(elements, list):
             raise PermanentExtractionError("پاسخ Overpass فاقد آرایه elements است")
