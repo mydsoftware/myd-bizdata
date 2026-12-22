@@ -28,7 +28,8 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 - [x] تست واحد و compileall هسته روی Python 3.11، 3.12 و 3.13 در GitHub Actions
 - [ ] اجرای migration روی PostgreSQL آزمایشی
 - [ ] تثبیت تصمیم‌های فنی نهایی
-- [x] فاز یک: پیاده‌سازی اولیه Business Data Core؛ اجرای CI و migration واقعی در انتظار تأیید محیط
+- [x] فاز یک: Business Data Core و CI موفق روی Python 3.11 تا 3.13
+- [x] فاز دو: Extractor SDK؛ CI پس از ثبت این تغییرات در حال اجرا
 
 ## هسته داده (فاز یک)
 - مدل استاندارد کسب‌وکار و شناسه UUID
@@ -38,6 +39,14 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 - schema اولیه PostgreSQL و تست‌های واحد
 
 جزئیات: [گزارش فاز یک](docs/PHASE-1-CORE.md)
+
+## Extractor SDK (فاز دو)
+- قرارداد async و مستقل از کتابخانه برای Adapterها
+- اجرای کنترل‌شده با review gate منبع، rate limit و retry محدود
+- اعتبارسنجی رکوردهای خروجی و گزارش هر اجرا
+- نمونه Adapter بدون شبکه و تست‌های async
+
+جزئیات: [گزارش فاز دو](docs/PHASE-2-EXTRACTOR-SDK.md)
 
 ## اسناد
 - [گزارش ممیزی فاز صفر](docs/PHASE-0-AUDIT.md)
