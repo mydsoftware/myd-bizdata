@@ -425,3 +425,26 @@ class IngestionRepository:
                 "last_error=%s,updated_at=now() WHERE job_id=%s",
                 [f"{type(error).__name__}: {error}"[:2000], job_id],
             )
+
+    def register_source(self, source: SourceDefinition) -> None:
+        """Register metadata conservatively; new sources stay disabled until reviewed."""
+        with self._connect() as conn:
+            conn.execute(
+                """
+                INSERT INTO source_registry
+                    (source_id,name,kind,homepage,license_id,terms_url,attribution,
+                     enabled,reviewed_at,notes)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,FALSE,NULL,%s)
+                ON CONFLICT (source_id) DO NOTHING
+                """,
+                [source.source_id, source.name, source.kind.value, source.homepage,
+                 source.license_id, source.terms_url, source.attribution, source.notes],
+            )
+            current = conn.execute(
+                "SELECT license_id,terms_url FROM source_registry WHERE source_id=%s",
+                [source.source_id],
+            ).fetchone()
+            if current["license_id"] != source.license_id or current["terms_url"] != source.terms_url:
+                raise ValueError(
+                    "مجوز یا URL شرایط منبع با ثبت قبلی متفاوت است؛ تغییر آن نیازمند بازبینی صریح است"
+                )
