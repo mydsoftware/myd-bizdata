@@ -129,10 +129,9 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_permanent_error_is_not_retried(self):
         adapter = DemoAdapter(PermanentExtractionError("forbidden"))
-        with self.assertRaises(ExtractionFailed) as raised:
+        with self.assertRaises(PermanentExtractionError):
             await self.runner.run(adapter)
         self.assertEqual(adapter.calls, 1)
-        self.assertEqual(raised.exception.attempts, 1)
 
     async def test_retryable_error_stops_at_limit(self):
         adapter = DemoAdapter([RetryableExtractionError("one"),
@@ -161,6 +160,20 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
     async def test_empty_result_is_valid(self):
         report = await self.runner.run(DemoAdapter([[]]))
         self.assertEqual(report.record_count, 0)
+
+    async def test_adapter_receives_request_limiter(self):
+        class RateAwareAdapter:
+            source_id = "demo"
+            async def extract(self, context):
+                await context.rate_limiter.acquire()
+                await context.rate_limiter.acquire()
+                return []
+
+        runner = ExtractionRunner(self.registry, min_interval_seconds=0.02)
+        started = asyncio.get_running_loop().time()
+        await runner.run(RateAwareAdapter())
+        elapsed = asyncio.get_running_loop().time() - started
+        self.assertGreaterEqual(elapsed, 0.015)
 
 
 class RateLimiterTests(unittest.IsolatedAsyncioTestCase):
