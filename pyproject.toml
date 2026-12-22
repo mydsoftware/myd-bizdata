@@ -5,18 +5,24 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "myd-bizdata"
 version = "0.1.0"
-description = "Business data core for MYD BizData"
+description = "Business data core and directory platform for MYD BizData"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "LicenseRef-Not-Selected"
 authors = [{ name = "MYD Software" }]
-dependencies = []
+dependencies = ["fastapi>=0.115,<1", "uvicorn[standard]>=0.30,<1", "psycopg[binary]>=3.2,<4", "openpyxl>=3.1,<4"]
 
 [project.optional-dependencies]
-dev = ["build>=1.2", "ruff>=0.8"]
+dev = ["build>=1.2", "ruff>=0.8", "httpx2>=2.0.0"]
+
+[project.scripts]
+myd-bizdata = "myd_bizdata.api.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+myd_bizdata = ["web/*.html"]
 
 [tool.ruff]
 line-length = 100
