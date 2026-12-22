@@ -27,7 +27,7 @@ def json_value(value: Any):
 def serialize(row): return {k:json_value(v) for k,v in row.items()}
 
 def safe_spreadsheet_cell(value):
-    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r", "\\n")):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\t", "\r", "\n")):
         return "'" + value
     return value
 
