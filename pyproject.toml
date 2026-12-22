@@ -17,6 +17,7 @@ dev = ["build>=1.2", "ruff>=0.8", "httpx2>=2.0.0"]
 
 [project.scripts]
 myd-bizdata = "myd_bizdata.api.cli:main"
+myd-bizdata-jobs = "myd_bizdata.ingestion.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
