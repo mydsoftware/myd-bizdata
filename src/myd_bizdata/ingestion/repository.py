@@ -433,18 +433,20 @@ class IngestionRepository:
                 """
                 INSERT INTO source_registry
                     (source_id,name,kind,homepage,license_id,terms_url,attribution,
-                     enabled,reviewed_at,notes)
-                VALUES (%s,%s,%s,%s,%s,%s,%s,FALSE,NULL,%s)
+                     enabled,reviewed_at,notes,endpoint_url)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,FALSE,NULL,%s,%s)
                 ON CONFLICT (source_id) DO NOTHING
                 """,
                 [source.source_id, source.name, source.kind.value, source.homepage,
                  source.license_id, source.terms_url, source.attribution, source.notes, source.endpoint_url],
             )
             current = conn.execute(
-                "SELECT license_id,terms_url FROM source_registry WHERE source_id=%s",
+                "SELECT license_id,terms_url,endpoint_url FROM source_registry WHERE source_id=%s",
                 [source.source_id],
             ).fetchone()
-            if current["license_id"] != source.license_id or current["terms_url"] != source.terms_url:
+            if (current["license_id"] != source.license_id
+                    or current["terms_url"] != source.terms_url
+                    or current["endpoint_url"] != source.endpoint_url):
                 raise ValueError(
-                    "مجوز یا URL شرایط منبع با ثبت قبلی متفاوت است؛ تغییر آن نیازمند بازبینی صریح است"
+                    "مجوز، URL شرایط یا endpoint منبع با ثبت قبلی متفاوت است؛ تغییر آن نیازمند بازبینی صریح است"
                 )
