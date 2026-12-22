@@ -1,5 +1,7 @@
 -- MYD BizData Phase 5: durable ingestion, scheduling, run history and monitoring.
 
+ALTER TABLE source_registry ADD COLUMN IF NOT EXISTS endpoint_url TEXT;
+
 ALTER TABLE businesses
     ADD COLUMN IF NOT EXISTS attributes JSONB NOT NULL DEFAULT '{}'::jsonb;
 
