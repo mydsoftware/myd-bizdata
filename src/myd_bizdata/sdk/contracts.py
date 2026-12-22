@@ -18,10 +18,10 @@ class RequestRateLimiter(Protocol):
 @dataclass(frozen=True, slots=True)
 class ExtractionContext:
     source: SourceDefinition
+    rate_limiter: RequestRateLimiter
     run_id: UUID = field(default_factory=uuid4)
     requested_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
     metadata: Mapping[str, object] = field(default_factory=dict)
-    rate_limiter: RequestRateLimiter | None = None
 
     def __post_init__(self) -> None:
         if self.requested_at.tzinfo is None:
