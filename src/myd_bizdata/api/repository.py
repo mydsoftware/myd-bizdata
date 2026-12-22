@@ -36,7 +36,7 @@ class PostgresBusinessRepository:
         for column, value in (("category", category), ("city", city),
                               ("region", region), ("country_code", country_code)):
             if value and value.strip():
-                clauses.append(f"{column} ILIKE %s")
+                clauses.append(f"lower({column}) = lower(%s)")
                 params.append(value.strip())
         if active is not None:
             clauses.append("is_active = %s")
