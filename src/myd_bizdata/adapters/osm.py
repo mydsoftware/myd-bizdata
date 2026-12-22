@@ -117,7 +117,7 @@ class OpenStreetMapAdapter:
         return (
             f"[out:json][timeout:{self.timeout_seconds}];"
             f"({selectors});"
-            f"out center tags {self.max_elements};"
+            f"out tags center {self.max_elements};"
         )
 
     async def extract(self, context: ExtractionContext) -> tuple[ExtractedRecord, ...]:
@@ -153,7 +153,9 @@ class OpenStreetMapAdapter:
         )
         try:
             with urllib.request.urlopen(request, timeout=self.timeout_seconds) as response:
-                raw = response.read()
+                raw = response.read(25 * 1024 * 1024 + 1)
+            if len(raw) > 25 * 1024 * 1024:
+                raise PermanentExtractionError("حجم پاسخ Overpass از سقف 25 MiB بیشتر است")
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 406):
                 raise PermanentExtractionError(
