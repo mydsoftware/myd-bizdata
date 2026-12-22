@@ -97,8 +97,17 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
             "pending", "Pending", SourceKind.WEBSITE, None, "unknown", enabled=True
         )
         runner = ExtractionRunner(SourceRegistry([source]), min_interval_seconds=0)
+        class PendingAdapter:
+            source_id = "pending"
+            calls = 0
+            async def extract(self, context):
+                self.calls += 1
+                return []
+
+        adapter = PendingAdapter()
         with self.assertRaises(SourceNotApprovedError):
-            await runner.run(DemoAdapter())
+            await runner.run(adapter)
+        self.assertEqual(adapter.calls, 0)
 
     async def test_unknown_source_is_blocked(self):
         with self.assertRaises(SourceNotApprovedError):
@@ -141,6 +150,11 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_invalid_business_is_rejected(self):
         adapter = DemoAdapter([record(name="")])
+        with self.assertRaises(AdapterContractError):
+            await self.runner.run(adapter)
+
+    async def test_non_contract_record_is_rejected(self):
+        adapter = DemoAdapter([{"business": "not-a-business", "source_record": "not-a-link"}])
         with self.assertRaises(AdapterContractError):
             await self.runner.run(adapter)
 
