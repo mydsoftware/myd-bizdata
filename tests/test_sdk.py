@@ -169,6 +169,14 @@ class RateLimiterTests(unittest.IsolatedAsyncioTestCase):
         await limiter.acquire()
         await limiter.acquire()
 
+    async def test_positive_interval_is_enforced_between_requests(self):
+        limiter = AsyncRateLimiter(0.02)
+        started = asyncio.get_running_loop().time()
+        await limiter.acquire()
+        await limiter.acquire()
+        elapsed = asyncio.get_running_loop().time() - started
+        self.assertGreaterEqual(elapsed, 0.015)
+
     async def test_negative_interval_rejected(self):
         with self.assertRaises(ValueError):
             AsyncRateLimiter(-0.1)
