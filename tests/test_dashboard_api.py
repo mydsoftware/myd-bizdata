@@ -18,7 +18,7 @@ class FakeRepository:
             "last_seen_at": "2026-12-22T10:00:00+00:00",
         }]
     def stats(self): return {"total": 1, "geocoded": 1, "categories": 1, "cities": 1}
-    def facets(self): return {"categories": ["shop:convenience"], "cities": ["دزفول"]}
+    def facets(self): return {"categories": ["shop:convenience"], "cities": ["دزفول"], "regions": ["خوزستان"]}
     def search(self, **kwargs): return self.items, len(self.items)
     def get(self, business_id):
         if self.items[0]["business_id"] != business_id: return None
@@ -42,6 +42,7 @@ class DashboardApiTests(unittest.TestCase):
     def test_stats_facets_and_search(self):
         self.assertEqual(self.client.get("/api/v1/stats").json()["total"], 1)
         self.assertEqual(self.client.get("/api/v1/facets").json()["cities"], ["دزفول"])
+        self.assertEqual(self.client.get("/api/v1/facets").json()["regions"], ["خوزستان"])
         response = self.client.get("/api/v1/businesses?q=نمونه&limit=10")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.json()["total"], 1)
