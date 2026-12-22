@@ -143,17 +143,17 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(raised.exception.attempts, 3)
 
     async def test_wrong_source_record_is_rejected(self):
-        adapter = DemoAdapter([record(source_id="another")])
+        adapter = DemoAdapter([[record(source_id="another")]])
         with self.assertRaises(AdapterContractError):
             await self.runner.run(adapter)
 
     async def test_invalid_business_is_rejected(self):
-        adapter = DemoAdapter([record(name="")])
+        adapter = DemoAdapter([[record(name="")]])
         with self.assertRaises(AdapterContractError):
             await self.runner.run(adapter)
 
     async def test_non_contract_record_is_rejected(self):
-        adapter = DemoAdapter([{"business": "not-a-business", "source_record": "not-a-link"}])
+        adapter = DemoAdapter([[{"business": "not-a-business", "source_record": "not-a-link"}]])
         with self.assertRaises(AdapterContractError):
             await self.runner.run(adapter)
 
