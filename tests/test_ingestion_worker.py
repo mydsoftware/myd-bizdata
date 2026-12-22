@@ -6,6 +6,7 @@ from myd_bizdata.core.models import (
     Business, BusinessSource, SourceDefinition, SourceKind,
 )
 from myd_bizdata.ingestion.worker import IngestionWorker
+from myd_bizdata.sdk import RetryPolicy, RetryableExtractionError
 
 
 NOW = datetime.now(timezone.utc)
@@ -99,6 +100,13 @@ class InvalidConfigAdapter:
         raise ValueError("invalid adapter configuration")
 
 
+class TemporaryFailureAdapter:
+    source_id = "worker.test"
+
+    async def extract(self, context):
+        raise RetryableExtractionError("temporary network issue")
+
+
 class WorkerTests(unittest.IsolatedAsyncioTestCase):
     async def test_successful_job_persists_records_and_completes(self):
         repository = FakeRepository()
@@ -123,6 +131,16 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
                                  worker_id="test-worker", min_interval_seconds=0)
         self.assertTrue(await worker.run_once())
         self.assertTrue(any(event[0] == "permanent" for event in repository.events))
+
+    async def test_retryable_extraction_failure_requeues_job(self):
+        repository = FakeRepository()
+        worker = IngestionWorker(repository, {TemporaryFailureAdapter.source_id: TemporaryFailureAdapter()},
+                                 worker_id="test-worker", min_interval_seconds=0)
+        worker.runner.retry_policy = RetryPolicy(
+            max_attempts=1, base_delay_seconds=0, max_delay_seconds=0
+        )
+        self.assertTrue(await worker.run_once())
+        self.assertTrue(any(event[0] == "retry" for event in repository.events))
 
     async def test_missing_adapter_fails_closed(self):
         repository = FakeRepository()
