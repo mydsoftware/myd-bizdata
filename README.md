@@ -31,7 +31,7 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 - [x] فاز یک: Business Data Core و CI موفق روی Python 3.11 تا 3.13
 - [x] فاز دو: پیاده‌سازی Extractor SDK و افزودن تست‌های async
 - [x] تأیید CI فاز دو روی Python 3.11، 3.12 و 3.13 (۲۸ تست و compileall موفق در هر نسخه)
-- [x] فاز سه: Adapter اولیه OpenStreetMap پیاده‌سازی شد؛ ۳۶ تست و compileall روی Python 3.11، 3.12 و 3.13 موفق؛ فعال‌سازی endpoint عملیاتی منوط به بررسی مستقل سیاست سرویس‌دهنده است
+- [x] فاز سه: Adapter اولیه OpenStreetMap پیاده‌سازی شد؛ ۳۷ تست و compileall روی Python 3.11، 3.12 و 3.13 موفق؛ فعال‌سازی endpoint عملیاتی منوط به بررسی مستقل سیاست سرویس‌دهنده است
 
 ## هسته داده (فاز یک)
 - مدل استاندارد کسب‌وکار و شناسه UUID
@@ -65,7 +65,7 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 - Adapter مستقل مبتنی بر Overpass با محدوده جغرافیایی محدود (bbox) و کلیدهای تگ allowlist
 - تبدیل عناصر OSM به Business و BusinessSource همراه با provenance سطح فیلد و hash رکورد خام
 - ثبت ODbL و attribution؛ منبع به‌صورت پیش‌فرض غیرفعال است تا شرایط endpoint جداگانه بررسی شود
-- User-Agent اختصاصی، rate limiter مشترک SDK و توقف محافظه‌کارانه روی HTTP 429/406
+- User-Agent اختصاصی، قفل درخواست درون Adapter، rate limiter مشترک SDK و توقف محافظه‌کارانه روی HTTP 429/406
 - تست‌ها کاملاً mock/offline هستند و به endpoint عمومی درخواست نمی‌فرستند
 
 جزئیات: [گزارش فاز سه](docs/PHASE-3-OSM-ADAPTER.md)
