@@ -45,6 +45,9 @@ class IngestionWorker:
         if job is None:
             return False
 
+        # Refresh approval state for every claimed job so revocation takes effect
+        # without requiring the long-running worker process to restart.
+        self.runner.registry = SourceRegistry(self.repository.list_sources())
         source_id = job["source_id"]
         adapter = self.adapters.get(source_id)
         run_id = uuid4()
