@@ -53,6 +53,7 @@ class SourceDefinition:
     enabled: bool = False
     reviewed_at: datetime | None = None
     notes: str | None = None
+    endpoint_url: str | None = None
 
     def __post_init__(self) -> None:
         if not self.source_id.strip() or not self.name.strip():
