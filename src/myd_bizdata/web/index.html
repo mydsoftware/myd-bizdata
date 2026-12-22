@@ -90,9 +90,9 @@
   const $ = id => document.getElementById(id);
   const state = {offset:0,limit:25,total:0,sort:"name",filters:{}};
   const map = window.L ? L.map("map").setView([32.38,48.40],12) : null;
-  if(map) L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{
-    maxZoom:19,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-  }).addTo(map);
+  if(map) fetch("/api/v1/config").then(r=>r.json()).then(config=>{
+    L.tileLayer(config.map_tile_url,{maxZoom:19,attribution:config.map_tile_attribution}).addTo(map);
+  }).catch(()=>{});
   let markers = null;
   const number = n => new Intl.NumberFormat("fa-IR").format(n || 0);
   const text = (node,value) => {node.textContent = value == null || value === "" ? "—" : String(value)};
