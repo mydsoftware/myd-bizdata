@@ -84,7 +84,7 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 
 1. نصب وابستگی‌ها: `python -m pip install -e ".[dev]"`
 2. اجرای migrationهای `migrations/0001_initial.sql` و سپس `migrations/0002_dashboard_search_indexes.sql` روی PostgreSQL.
-3. تنظیم متغیر محیطی `DATABASE_URL` با DSN اتصال PostgreSQL.
+3. تنظیم متغیر محیطی `DATABASE_URL` با DSN اتصال PostgreSQL. برای نقشه در محیط production، `MAP_TILE_URL` و `MAP_TILE_ATTRIBUTION` را با مقادیر ارائه‌دهنده مجاز خود تنظیم کنید.
 4. اجرا: `myd-bizdata --host 127.0.0.1 --port 8000`
 5. بازکردن `http://127.0.0.1:8000`؛ مستندات API در `/docs`.
 
