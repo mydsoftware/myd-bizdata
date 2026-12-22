@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "myd-bizdata"
+version = "0.1.0"
+description = "Business data core for MYD BizData"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "License decision pending; see repository documentation." }
+authors = [{ name = "MYD Software" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["build>=1.2", "ruff>=0.8"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
