@@ -26,6 +26,11 @@ def json_value(value: Any):
 
 def serialize(row): return {k:json_value(v) for k,v in row.items()}
 
+def safe_spreadsheet_cell(value):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r")):
+        return "'" + value
+    return value
+
 def search_args(q,category,city,region,country_code,active,south=None,west=None,north=None,east=None):
     return dict(q=q,category=category,city=city,region=region,country_code=country_code,
                 active=active,south=south,west=west,north=north,east=east)
@@ -73,7 +78,7 @@ def search_businesses(q:str|None=Query(None,max_length=160),
     return {"items":[serialize(x) for x in rows],"total":total,"limit":limit,"offset":offset,
             "has_more":offset+len(rows)<total}
 
-@app.get("/api/v1/businesses/{business_id}")
+@app.get("/api/v1/businesses/{business_id:uuid}")
 def business_detail(business_id:UUID,repository=Depends(get_repository)):
     try: result=repository.get(business_id)
     except DatabaseNotConfigured as exc: raise HTTPException(503,detail=str(exc)) from exc
@@ -93,7 +98,7 @@ def export_csv(q:str|None=None,category:str|None=None,city:str|None=None,region:
     except DatabaseNotConfigured as exc: raise HTTPException(503,detail=str(exc)) from exc
     stream=io.StringIO(newline=""); writer=csv.writer(stream)
     writer.writerow([label for _,label in COLUMNS])
-    for row in rows: writer.writerow([json_value(row.get(key)) or "" for key,_ in COLUMNS])
+    for row in rows: writer.writerow([safe_spreadsheet_cell(str(json_value(row.get(key)))) if row.get(key) is not None else "" for key,_ in COLUMNS])
     data="\ufeff"+stream.getvalue()
     return StreamingResponse(iter([data.encode("utf-8")]),media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition":'attachment; filename="myd-bizdata.csv"'})
@@ -105,7 +110,7 @@ def export_xlsx(q:str|None=None,category:str|None=None,city:str|None=None,region
     except DatabaseNotConfigured as exc: raise HTTPException(503,detail=str(exc)) from exc
     book=Workbook(); sheet=book.active; sheet.title="کسب‌وکارها"
     sheet.append([label for _,label in COLUMNS])
-    for row in rows: sheet.append([json_value(row.get(key)) for key,_ in COLUMNS])
+    for row in rows: sheet.append([safe_spreadsheet_cell(str(json_value(row.get(key)))) if row.get(key) is not None else None for key,_ in COLUMNS])
     sheet.freeze_panes="A2"; sheet.auto_filter.ref=sheet.dimensions
     for column in sheet.columns:
         width=min(max(max(len(str(cell.value or "")) for cell in column)+2,12),42)
