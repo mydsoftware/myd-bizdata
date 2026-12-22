@@ -1,6 +1,6 @@
 """کیت توسعه استخراج‌کننده‌های MYD BizData."""
 
-from .contracts import ExtractionContext, ExtractionReport, ExtractedRecord, Extractor, ExtractorAdapter
+from .contracts import ExtractionContext, ExtractionReport, ExtractedRecord, Extractor, ExtractorAdapter, RequestRateLimiter
 from .errors import (
     AdapterContractError,
     ExtractionError,
@@ -14,7 +14,7 @@ from .runner import ExtractionRunner
 
 __all__ = [
     "ExtractionContext", "ExtractionReport", "ExtractedRecord", "Extractor",
-    "ExtractorAdapter", "AdapterContractError", "ExtractionError",
+    "ExtractorAdapter", "RequestRateLimiter", "AdapterContractError", "ExtractionError",
     "ExtractionFailed", "PermanentExtractionError", "RetryableExtractionError",
     "SourceNotApprovedError", "AsyncRateLimiter", "RetryPolicy", "ExtractionRunner",
 ]
