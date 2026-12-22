@@ -13,8 +13,8 @@ class SearchQueryTests(unittest.TestCase):
         where, params = PostgresBusinessRepository._where(
             category="shop", city="دزفول", active=True
         )
-        self.assertIn("category ILIKE %s", where)
-        self.assertIn("city ILIKE %s", where)
+        self.assertIn("lower(category) = lower(%s)", where)
+        self.assertIn("lower(city) = lower(%s)", where)
         self.assertEqual(params, ["shop", "دزفول", True])
 
     def test_partial_bbox_is_rejected(self):
