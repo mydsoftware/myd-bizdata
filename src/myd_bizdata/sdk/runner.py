@@ -50,12 +50,11 @@ class ExtractionRunner:
                 f"منبع {source_id!r} فعال و دارای review ثبت‌شده نیست"
             )
 
-        context = ExtractionContext(source=source)
+        context = ExtractionContext(source=source, rate_limiter=self._limiter_for(source_id))
         started_at = datetime.now(timezone.utc)
 
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             try:
-                await self._limiter_for(source_id).acquire()
                 records = tuple(await adapter.extract(context))
                 self._validate_records(source_id, records)
                 return ExtractionReport(
