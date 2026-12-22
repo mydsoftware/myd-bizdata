@@ -39,6 +39,9 @@ class DashboardApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("MYD BizData", response.text)
         self.assertEqual(self.client.get("/health").json()["status"], "ok")
+        config = self.client.get("/api/v1/config").json()
+        self.assertIn("{z}/{x}/{y}", config["map_tile_url"])
+        self.assertIn("OpenStreetMap", config["map_tile_attribution"])
     def test_stats_facets_and_search(self):
         self.assertEqual(self.client.get("/api/v1/stats").json()["total"], 1)
         self.assertEqual(self.client.get("/api/v1/facets").json()["cities"], ["دزفول"])
