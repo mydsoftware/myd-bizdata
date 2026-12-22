@@ -33,6 +33,7 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 - [x] تأیید CI فاز دو روی Python 3.11، 3.12 و 3.13 (۲۸ تست و compileall موفق در هر نسخه)
 - [x] فاز سه: Adapter اولیه OpenStreetMap پیاده‌سازی شد؛ CI سه نسخه موفق؛ فعال‌سازی endpoint عملیاتی منوط به بررسی مستقل سیاست سرویس‌دهنده است
 - [x] فاز چهار: پنل فارسی، API جست‌وجو، فیلتر صنف/شهر/منطقه، نقشه، جزئیات و خروجی CSV/XLSX؛ تست‌های PostgreSQL واقعی در CI
+- [x] فاز پنج: ingestion تراکنشی و idempotent، صف و زمان‌بندی PostgreSQL، Worker مستقل، تاریخچه تغییرات، سلامت منبع و CLI؛ تست PostgreSQL واقعی در CI
 
 ## هسته داده (فاز یک)
 - مدل استاندارد کسب‌وکار و شناسه UUID
@@ -85,10 +86,37 @@ MYD BizData یک محصول داده‌محور و قابل تجاری‌ساز�
 
 1. نصب وابستگی‌ها: `python -m pip install -e ".[dev]"`
 2. اجرای migrationهای `migrations/0001_initial.sql` و سپس `migrations/0002_dashboard_search_indexes.sql` روی PostgreSQL.
-3. تنظیم متغیر محیطی `DATABASE_URL` با DSN اتصال PostgreSQL. برای نقشه در محیط production، `MAP_TILE_URL` و `MAP_TILE_ATTRIBUTION` را با مقادیر ارائه‌دهنده مجاز خود تنظیم کنید.
-4. اجرا: `myd-bizdata --host 127.0.0.1 --port 8000`
-5. بازکردن `http://127.0.0.1:8000`؛ مستندات API در `/docs`.
+3. اجرای migration سوم `migrations/0003_ingestion_automation.sql` پس از دو migration قبلی.
+4. تنظیم متغیر محیطی `DATABASE_URL` با DSN اتصال PostgreSQL. برای نقشه در محیط production، `MAP_TILE_URL` و `MAP_TILE_ATTRIBUTION` را با مقادیر ارائه‌دهنده مجاز خود تنظیم کنید.
+5. اجرا: `myd-bizdata --host 127.0.0.1 --port 8000`
+6. بازکردن `http://127.0.0.1:8000`؛ مستندات API در `/docs`.
 
 این نسخه داده آزمایشی یا fallback ساختگی ندارد. بدون DATABASE_URL یا migration، endpointهای داده پاسخ 503 می‌دهند. CI هر دو migration را روی PostgreSQL 16 اجرا و تست یکپارچه Repository را انجام می‌دهد؛ اتصال به دیتابیس عملیاتی کاربر هنوز انجام نشده است. پنل برای استقرار عمومی هنوز به احراز هویت، کنترل دسترسی و سیاست حریم خصوصی نیاز دارد؛ این موارد در فاز تجاری‌سازی انجام می‌شوند. آدرس tile و Attribution قابل پیکربندی‌اند؛ پیش‌فرض OSM فقط برای توسعه و مصرف سبک است. برای سرویس تجاری باید provider مجاز یا tile server مستقل تنظیم شود.
 
 جزئیات پیاده‌سازی: [گزارش فاز چهار](docs/PHASE-4-DASHBOARD.md)
+
+
+## ورود داده، صف و پایش (فاز پنج)
+
+فاز پنج مسیر نوشتن امن داده را اضافه می‌کند: Worker خروجی Adapter تأییدشده را در یک تراکنش PostgreSQL ذخیره می‌کند؛ شناسه رکورد منبع برای اجرای مجدد پایدار است و از ساخت Business تکراری جلوگیری می‌کند. فقط فیلدهای غیرتهی منبع مقدار موجود را به‌روزرسانی می‌کنند؛ تغییرات واقعی همراه با منبع و زمان مشاهده در `business_change_history` ثبت می‌شوند.
+
+### نصب/اجرای Worker
+
+1. ابتدا migration سوم را اجرا کنید. صف، زمان‌بندی، تاریخچه اجرا و سلامت منابع در PostgreSQL نگهداری می‌شوند؛ Redis و Celery در نسخه پایه لازم نیستند.
+2. برای ثبت metadata منبع OSM، آن را با endpoint و صفحه شرایط استفاده provider ثبت کنید. این فرمان منبع را عمداً غیرفعال نگه می‌دارد:
+
+   `myd-bizdata-jobs register-osm --endpoint https://YOUR-APPROVED-OVERPASS-ENDPOINT/api/interpreter --policy-url https://PROVIDER.example/terms`
+
+3. شرایط استفاده، ظرفیت، مجاز بودن کاربرد تجاری و محدودیت نرخ endpoint را مستقل بررسی کنید. فقط پس از بررسی انسانی، رکورد منبع را با endpoint دقیق ثبت‌شده فعال کنید:
+
+   `UPDATE source_registry SET enabled=TRUE, reviewed_at=NOW() WHERE source_id='openstreetmap.overpass' AND endpoint_url='https://YOUR-APPROVED-OVERPASS-ENDPOINT/api/interpreter';`
+
+4. تنظیمات محیطی Worker باید دقیقاً با endpoint ثبت‌شده مطابقت داشته باشند: `MYD_OSM_ENDPOINT`، `MYD_OSM_SOUTH`، `MYD_OSM_WEST`، `MYD_OSM_NORTH`، `MYD_OSM_EAST` و `MYD_OSM_CITY`. کشور با `MYD_OSM_COUNTRY_CODE` اختیاری است.
+5. اجرای فوری: `myd-bizdata-jobs enqueue openstreetmap.overpass`
+6. اجرای Worker یک‌باره: `myd-bizdata-jobs worker --once`؛ اجرای پیوسته: `myd-bizdata-jobs worker`.
+7. زمان‌بندی نمونه روزانه: `myd-bizdata-jobs schedule openstreetmap.overpass --every-seconds 86400`. Worker پیوسته موعدها را به صف تبدیل می‌کند.
+8. پایش وضعیت: `myd-bizdata-jobs status` یا `GET /api/v1/ops/status`.
+
+**نکات عملیاتی:** منبع تأییدنشده یا Adapter با source_id/endpoint نامنطبق fail-closed می‌شود. صف با `FOR UPDATE SKIP LOCKED`، lease و retry کنترل می‌شود. migrationها هنگام startup خودکار اجرا نمی‌شوند. endpoint پایش در نسخه فعلی احراز هویت ندارد؛ API را بدون لایه دسترسی در اینترنت عمومی منتشر نکنید. CI فقط از mockها استفاده می‌کند و درخواست زنده به Overpass نمی‌فرستد.
+
+جزئیات: [گزارش فاز پنج](docs/PHASE-5-INGESTION.md)
