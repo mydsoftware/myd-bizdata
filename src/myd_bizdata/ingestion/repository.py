@@ -11,7 +11,7 @@ import psycopg
 from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
-from myd_bizdata.core.models import Business, SourceDefinition, SourceKind
+from myd_bizdata.core.models import SourceDefinition, SourceKind
 from myd_bizdata.sdk.contracts import ExtractedRecord
 
 
