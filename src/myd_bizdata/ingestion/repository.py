@@ -159,6 +159,11 @@ class IngestionRepository:
                 WITH candidate AS (
                     SELECT job_id FROM extraction_jobs
                     WHERE status='queued' AND scheduled_at<=now() AND attempts<max_attempts
+                      AND NOT EXISTS (
+                          SELECT 1 FROM extraction_jobs AS active
+                          WHERE active.source_id=extraction_jobs.source_id
+                            AND active.status='running'
+                      )
                     ORDER BY scheduled_at,created_at
                     FOR UPDATE SKIP LOCKED LIMIT 1
                 )
