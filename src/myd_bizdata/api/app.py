@@ -10,6 +10,7 @@ from fastapi.responses import HTMLResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from openpyxl import Workbook
 from myd_bizdata.api.repository import DatabaseNotConfigured, PostgresBusinessRepository
+from myd_bizdata.ingestion.repository import IngestionRepository
 
 MAX_EXPORT_ROWS=10_000
 COLUMNS=(("business_id","شناسه"),("name","نام"),("category","دسته‌بندی"),
@@ -19,6 +20,9 @@ COLUMNS=(("business_id","شناسه"),("name","نام"),("category","دسته‌
 
 def get_repository(request: Request):
     return request.app.state.repository
+
+def get_ingestion_repository(request: Request):
+    return request.app.state.ingestion_repository
 
 def json_value(value: Any):
     if isinstance(value,(datetime,date,UUID)): return value.isoformat() if not isinstance(value,UUID) else str(value)
@@ -37,6 +41,7 @@ def search_args(q,category,city,region,country_code,active,south=None,west=None,
 
 app=FastAPI(title="MYD BizData API",description="جست‌وجو، مشاهده و خروجی بانک اطلاعات کسب‌وکارها",version="0.4.0")
 app.state.repository=PostgresBusinessRepository()
+app.state.ingestion_repository=IngestionRepository()
 WEB_DIR=Path(__file__).resolve().parent.parent/"web"
 app.mount("/assets",StaticFiles(directory=str(WEB_DIR)),name="assets")
 
@@ -52,6 +57,14 @@ def public_config():
         "map_tile_url": os.getenv("MAP_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
         "map_tile_attribution": os.getenv("MAP_TILE_ATTRIBUTION", "&copy; OpenStreetMap contributors"),
     }
+
+@app.get("/api/v1/ops/status")
+def ingestion_status(limit: int = Query(25, ge=1, le=100),
+                     repository=Depends(get_ingestion_repository)):
+    try:
+        return serialize(repository.operational_status(limit=limit))
+    except RuntimeError as exc:
+        raise HTTPException(503, detail=str(exc)) from exc
 
 @app.get("/api/v1/stats")
 def stats(repository=Depends(get_repository)):
