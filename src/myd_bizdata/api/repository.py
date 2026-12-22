@@ -87,7 +87,10 @@ class PostgresBusinessRepository:
                 "AND trim(category)<>'' ORDER BY category LIMIT 500").fetchall()
             cities=conn.execute("SELECT DISTINCT city FROM businesses WHERE city IS NOT NULL "
                 "AND trim(city)<>'' ORDER BY city LIMIT 500").fetchall()
-        return {"categories":[x["category"] for x in cats],"cities":[x["city"] for x in cities]}
+            regions=conn.execute("SELECT DISTINCT region FROM businesses WHERE region IS NOT NULL "
+                "AND trim(region)<>'' ORDER BY region LIMIT 500").fetchall()
+        return {"categories":[x["category"] for x in cats],"cities":[x["city"] for x in cities],
+                "regions":[x["region"] for x in regions]}
 
     def stats(self):
         with self._connect() as conn:
