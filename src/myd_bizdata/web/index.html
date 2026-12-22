@@ -19,7 +19,7 @@
     .stat,.panel{background:#fff;border:1px solid #e3e9f1;border-radius:15px;box-shadow:0 3px 14px #1c355008}
     .stat{padding:16px}.stat strong{display:block;font-size:25px;margin-bottom:5px;color:#1b3558}
     .workspace{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,.9fr);gap:14px;align-items:start}
-    .panel{padding:16px}.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:14px}
+    .panel{padding:16px}.filters{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:8px;margin-bottom:14px}
     .field{min-width:0}.field label{display:block;font-size:11px;color:#68778d;margin:0 0 6px}
     input,select{width:100%;border:1px solid #dce4ee;border-radius:9px;padding:10px;background:#fff;color:#172235;outline:none}
     input:focus,select:focus{border-color:#6385b1;box-shadow:0 0 0 3px #6385b11c}
@@ -64,6 +64,7 @@
       <div class="field"><label for="q">جست‌وجوی نام، تلفن، نشانی یا صنف</label><input id="q" name="q" placeholder="مثلاً فروشگاه، کافه، ۰۹۱۲..."></div>
       <div class="field"><label for="category">دسته‌بندی</label><input id="category" name="category" list="categories" placeholder="همه دسته‌ها"><datalist id="categories"></datalist></div>
       <div class="field"><label for="city">شهر</label><input id="city" name="city" list="cities" placeholder="همه شهرها"><datalist id="cities"></datalist></div>
+      <div class="field"><label for="region">استان / منطقه</label><input id="region" name="region" list="regions" placeholder="همه مناطق"><datalist id="regions"></datalist></div>
       <div class="field"><label for="sort">مرتب‌سازی</label><select id="sort" name="sort"><option value="name">نام کسب‌وکار</option><option value="recent">آخرین مشاهده</option><option value="city">شهر</option></select></div>
       <button class="btn primary" type="submit">اعمال فیلتر</button>
     </form>
@@ -115,7 +116,7 @@
     catch(e){["s-total","s-geo","s-cats","s-cities"].forEach(id=>text($(id),"—"))}
   }
   async function loadFacets(){
-    try{const f=await get("/api/v1/facets");for(const [id,values] of [["categories",f.categories],["cities",f.cities]]){
+    try{const f=await get("/api/v1/facets");for(const [id,values] of [["categories",f.categories],["cities",f.cities],["regions",f.regions||[]]]){
       const dl=$(id);dl.replaceChildren();values.forEach(value=>{const option=document.createElement("option");option.value=value;dl.append(option)});
     }}catch{}
   }
@@ -179,7 +180,7 @@
     }catch(e){alert(e.message)}
   }
   $("filters").addEventListener("submit",e=>{e.preventDefault();state.filters={q:$("q").value.trim(),category:$("category").value.trim(),
-    city:$("city").value.trim()};state.sort=$("sort").value;state.offset=0;load()});
+    city:$("city").value.trim(),region:$("region").value.trim()};state.sort=$("sort").value;state.offset=0;load()});
   $("prev").addEventListener("click",()=>{state.offset=Math.max(0,state.offset-state.limit);load()});
   $("next").addEventListener("click",()=>{state.offset+=state.limit;load()});
   $("close").addEventListener("click",()=>$("modal").classList.remove("open"));
