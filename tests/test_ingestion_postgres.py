@@ -1,13 +1,14 @@
 """PostgreSQL integration coverage for durable ingestion and queue semantics."""
 import os
 import unittest
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import psycopg
 
 from myd_bizdata.core.models import (
-    Business, BusinessSource, FieldProvenance,
+    Business, BusinessSource, FieldProvenance, SourceDefinition, SourceKind,
 )
 from myd_bizdata.ingestion.repository import IngestionRepository
 from myd_bizdata.sdk.contracts import ExtractedRecord
@@ -100,6 +101,26 @@ class IngestionPostgresTests(unittest.TestCase):
         self.assertEqual(rows[0][1], "فروشگاه به‌روزشده")
         self.assertGreaterEqual(len(history), 2)
         self.assertEqual(rows[0][0], first.business.business_id)
+
+    def test_source_registration_is_disabled_and_endpoint_pinned(self):
+        source_id = self.source_id + ".endpoint-check"
+        definition = SourceDefinition(
+            source_id=source_id, name="Endpoint Check", kind=SourceKind.OPEN_DATA,
+            homepage="https://example.test", license_id="ODbL-1.0",
+            terms_url="https://provider.test/terms",
+            endpoint_url="https://provider.test/api/interpreter",
+        )
+        self.repository.register_source(definition)
+        stored = next(x for x in self.repository.list_sources() if x.source_id == source_id)
+        self.assertFalse(stored.enabled)
+        self.assertIsNone(stored.reviewed_at)
+        self.assertEqual(stored.endpoint_url, definition.endpoint_url)
+        with self.assertRaises(ValueError):
+            self.repository.register_source(
+                replace(definition, endpoint_url="https://other.test/api")
+            )
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute("DELETE FROM source_registry WHERE source_id=%s", [source_id])
 
     def test_queue_claim_is_exclusive_and_schedule_enqueues_once(self):
         job_id = self.repository.enqueue(self.source_id)
