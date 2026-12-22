@@ -14,6 +14,7 @@ from .contracts import ExtractionContext, ExtractionReport, ExtractedRecord, Ext
 from .errors import (
     AdapterContractError,
     ExtractionFailed,
+    PermanentExtractionError,
     SourceNotApprovedError,
 )
 from .policy import AsyncRateLimiter, RetryPolicy
@@ -67,7 +68,7 @@ class ExtractionRunner:
                 )
             except Exception as exc:
                 if not self.retry_policy.should_retry(exc, attempt):
-                    if isinstance(exc, (AdapterContractError, SourceNotApprovedError)):
+                    if isinstance(exc, (AdapterContractError, PermanentExtractionError, SourceNotApprovedError)):
                         raise
                     raise ExtractionFailed(source_id, attempt, exc) from exc
                 await self._sleep(self.retry_policy.delay_for(attempt))
