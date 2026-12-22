@@ -9,8 +9,8 @@ from uuid import uuid4
 
 from myd_bizdata.core.registry import SourceRegistry
 from myd_bizdata.sdk import (
-    AdapterContractError, ExtractionRunner, PermanentExtractionError,
-    SourceNotApprovedError,
+    AdapterContractError, ExtractionFailed, ExtractionRunner, PermanentExtractionError,
+    RetryableExtractionError, SourceNotApprovedError,
 )
 
 from .repository import IngestionRepository
@@ -95,6 +95,9 @@ class IngestionWorker:
             )
             permanent = isinstance(
                 exc, (PermanentExtractionError, AdapterContractError, SourceNotApprovedError)
+            ) or (
+                isinstance(exc, ExtractionFailed)
+                and not isinstance(exc.cause, RetryableExtractionError)
             )
             retry_delay = min(900, 15 * (2 ** max(0, job["attempts"] - 1)))
             if permanent:
