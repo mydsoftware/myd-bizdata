@@ -59,6 +59,12 @@ class IngestionWorker:
                 raise PermanentExtractionError(
                     f"برای منبع {source_id!r} در این Worker هیچ Adapter ثبت نشده است"
                 )
+            source = self.runner.registry.get(source_id)
+            adapter_endpoint = getattr(adapter, "endpoint", None)
+            if adapter_endpoint is not None and source.endpoint_url != adapter_endpoint:
+                raise PermanentExtractionError(
+                    "endpoint تنظیم‌شده با endpoint ثبت‌شده و بازبینی‌شده منبع یکسان نیست"
+                )
             report = await self.runner.run(adapter, run_id=run_id)
             counts = self.repository.persist_records(report.records)
             finished_at = datetime.now(timezone.utc)
