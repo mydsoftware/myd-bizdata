@@ -9,7 +9,7 @@ import socket
 import sys
 from datetime import datetime, timezone
 
-from myd_bizdata.adapters.osm import OpenStreetMapAdapter
+from myd_bizdata.adapters.osm import OpenStreetMapAdapter, build_osm_source
 from .repository import IngestionRepository
 from .worker import IngestionWorker
 
@@ -51,6 +51,10 @@ def main() -> None:
     schedule.add_argument("--every-seconds", type=int, required=True)
     schedule.add_argument("--disabled", action="store_true")
 
+    register_osm = sub.add_parser("register-osm", help="ثبت OSM به‌صورت غیرفعال تا زمان بازبینی")
+    register_osm.add_argument("--endpoint", required=True)
+    register_osm.add_argument("--policy-url", required=True)
+
     worker_parser = sub.add_parser("worker", help="اجرای Worker")
     worker_parser.add_argument("--once", action="store_true")
     worker_parser.add_argument("--poll-interval", type=float, default=5.0)
@@ -64,7 +68,14 @@ def main() -> None:
     args = parser.parse_args()
     repository = IngestionRepository()
 
-    if args.command == "enqueue":
+    if args.command == "register-osm":
+        source = build_osm_source(
+            endpoint=args.endpoint, endpoint_policy_url=args.policy_url,
+            reviewed_at=None, enabled=False,
+        )
+        repository.register_source(source)
+        print(f"منبع {source.source_id} ثبت شد؛ تا زمان بازبینی مجوز غیرفعال می‌ماند.")
+    elif args.command == "enqueue":
         job_id = repository.enqueue(args.source_id, max_attempts=args.max_attempts)
         print(f"job_id={job_id}")
     elif args.command == "schedule":
