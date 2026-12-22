@@ -79,6 +79,10 @@ class PostgresBusinessRepository:
                 "SELECT field_name,source_id,source_record_id,source_url,observed_at,confidence,license_id "
                 "FROM business_field_provenance WHERE business_id=%s "
                 "ORDER BY field_name,observed_at DESC",[business_id]).fetchall()]
+            result["history"] = [dict(x) for x in conn.execute(
+                "SELECT field_name,old_value,new_value,source_id,source_record_id,observed_at,changed_at "
+                "FROM business_change_history WHERE business_id=%s "
+                "ORDER BY changed_at DESC LIMIT 100",[business_id]).fetchall()]
             return result
 
     def facets(self):
