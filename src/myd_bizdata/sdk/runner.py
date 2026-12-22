@@ -5,13 +5,12 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
-from time import monotonic
 
 from myd_bizdata.core.models import BusinessSource
 from myd_bizdata.core.registry import SourceRegistry
 from myd_bizdata.core.validation import validate_business
 
-from .contracts import ExtractionContext, ExtractionReport, Extractor
+from .contracts import ExtractionContext, ExtractionReport, ExtractedRecord, Extractor
 from .errors import (
     AdapterContractError,
     ExtractionFailed,
@@ -53,7 +52,6 @@ class ExtractionRunner:
 
         context = ExtractionContext(source=source)
         started_at = datetime.now(timezone.utc)
-        started_clock = monotonic()
 
         for attempt in range(1, self.retry_policy.max_attempts + 1):
             try:
@@ -81,7 +79,7 @@ class ExtractionRunner:
     @staticmethod
     def _validate_records(source_id: str, records: tuple) -> None:
         for index, record in enumerate(records):
-            if not hasattr(record, "business") or not hasattr(record, "source_record"):
+            if not isinstance(record, ExtractedRecord):
                 raise AdapterContractError(f"رکورد شماره {index} از نوع ExtractedRecord نیست")
             source_record: BusinessSource = record.source_record
             if source_record.source_id != source_id:
