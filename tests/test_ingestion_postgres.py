@@ -128,10 +128,14 @@ class IngestionPostgresTests(unittest.TestCase):
 
     def test_queue_claim_is_exclusive_and_schedule_enqueues_once(self):
         job_id = self.repository.enqueue(self.source_id)
+        second_job_id = self.repository.enqueue(self.source_id)
         claimed = self.repository.claim_next_job("worker-a")
         self.assertEqual(claimed["job_id"], job_id)
         self.assertIsNone(self.repository.claim_next_job("worker-b"))
         self.repository.complete_job(job_id)
+        second_claim = self.repository.claim_next_job("worker-b")
+        self.assertEqual(second_claim["job_id"], second_job_id)
+        self.repository.complete_job(second_job_id)
 
         schedule_id = self.repository.schedule_source(
             self.source_id, interval_seconds=60, enabled=True
