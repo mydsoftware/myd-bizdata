@@ -29,7 +29,6 @@ from myd_bizdata.sdk.errors import PermanentExtractionError, RetryableExtraction
 
 SOURCE_ID = "openstreetmap.overpass"
 LICENSE_ID = "ODbL-1.0"
-OSM_COPYRIGHT_URL = "https://www.openstreetmap.org/copyright"
 _DEFAULT_TAGS = ("shop", "amenity", "office", "craft", "tourism", "healthcare")
 
 
@@ -93,6 +92,8 @@ class OpenStreetMapAdapter:
         _validate_endpoint(endpoint)
         if not (-90 <= south < north <= 90 and -180 <= west < east <= 180):
             raise ValueError("محدوده bbox نامعتبر است")
+        if north - south > 1.0 or east - west > 1.0:
+            raise ValueError("bbox بزرگ‌تر از یک درجه مجاز نیست؛ محدوده را کوچک‌تر کنید")
         if not city.strip():
             raise ValueError("نام شهر الزامی است")
         if timeout_seconds < 1 or max_elements < 1:
@@ -117,7 +118,7 @@ class OpenStreetMapAdapter:
         return (
             f"[out:json][timeout:{self.timeout_seconds}];"
             f"({selectors});"
-            f"out tags center {self.max_elements};"
+            "out tags center;"
         )
 
     async def extract(self, context: ExtractionContext) -> tuple[ExtractedRecord, ...]:
