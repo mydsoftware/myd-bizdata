@@ -1,6 +1,6 @@
 """FastAPI search, detail, dashboard and export endpoints."""
 from __future__ import annotations
-import csv, io
+import csv, io, os
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
@@ -45,6 +45,13 @@ def dashboard(): return HTMLResponse((WEB_DIR/"index.html").read_text(encoding="
 
 @app.get("/health")
 def health(): return {"status":"ok","service":"myd-bizdata-api"}
+
+@app.get("/api/v1/config")
+def public_config():
+    return {
+        "map_tile_url": os.getenv("MAP_TILE_URL", "https://tile.openstreetmap.org/{z}/{x}/{y}.png"),
+        "map_tile_attribution": os.getenv("MAP_TILE_ATTRIBUTION", "&copy; OpenStreetMap contributors"),
+    }
 
 @app.get("/api/v1/stats")
 def stats(repository=Depends(get_repository)):
