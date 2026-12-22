@@ -62,6 +62,7 @@ CREATE TABLE IF NOT EXISTS business_sources (
 CREATE INDEX IF NOT EXISTS business_sources_business_idx ON business_sources (business_id);
 
 CREATE TABLE IF NOT EXISTS business_field_provenance (
+    provenance_id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     business_id UUID NOT NULL REFERENCES businesses(business_id) ON DELETE CASCADE,
     field_name TEXT NOT NULL,
     source_id TEXT NOT NULL REFERENCES source_registry(source_id),
@@ -70,6 +71,9 @@ CREATE TABLE IF NOT EXISTS business_field_provenance (
     observed_at TIMESTAMPTZ NOT NULL,
     confidence DOUBLE PRECISION,
     license_id TEXT,
-    PRIMARY KEY (business_id, field_name),
     CONSTRAINT provenance_confidence_range CHECK (confidence IS NULL OR confidence BETWEEN 0 AND 1)
 );
+
+
+CREATE INDEX IF NOT EXISTS business_field_provenance_lookup_idx
+    ON business_field_provenance (business_id, field_name, observed_at DESC);
