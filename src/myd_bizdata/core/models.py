@@ -1,115 +1,74 @@
-"""مدل‌های مستقل از دیتابیس برای دامنه کسب‌وکار و منشأ داده."""
+"""Real PostgreSQL integration tests; skipped outside configured CI/test DB."""
+import os
+import unittest
+from uuid import uuid4
 
-from __future__ import annotations
+import psycopg
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from enum import StrEnum
-from typing import Any
-from uuid import UUID, uuid4
+from myd_bizdata.api.repository import PostgresBusinessRepository
 
+@unittest.skipUnless(os.getenv("DATABASE_URL"), "DATABASE_URL is not configured")
+class PostgresRepositoryIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.business_id = uuid4()
+        cls.source_id = "integration.test"
+        cls.repository = PostgresBusinessRepository(os.environ["DATABASE_URL"])
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute(
+                "INSERT INTO source_registry (source_id,name,kind,license_id,enabled,reviewed_at) "
+                "VALUES (%s,%s,%s,%s,%s,now()) ON CONFLICT (source_id) DO NOTHING",
+                [cls.source_id, "Integration Test", "manual", "test-license", True],
+            )
+            conn.execute(
+                "INSERT INTO businesses (business_id,name,category,phone,address,city,region,"
+                "country_code,latitude,longitude,is_active,first_seen_at,last_seen_at) "
+                "VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,now(),now())",
+                [cls.business_id, "فروشگاه آزمایشی", "shop:convenience", "09121234567",
+                 "خیابان نمونه", "دزفول", "خوزستان", "IR", 32.4, 48.4, True],
+            )
+            conn.execute(
+                "INSERT INTO business_sources (business_id,source_id,source_record_id,source_url,"
+                "observed_at,raw_payload_hash) VALUES (%s,%s,%s,%s,now(),%s)",
+                [cls.business_id, cls.source_id, "test/1",
+                 "https://example.test/business/1", "a" * 64],
+            )
+            conn.execute(
+                "INSERT INTO business_field_provenance (business_id,field_name,source_id,"
+                "source_record_id,source_url,observed_at,confidence,license_id) "
+                "VALUES (%s,%s,%s,%s,%s,now(),%s,%s)",
+                [cls.business_id, "name", cls.source_id, "test/1",
+                 "https://example.test/business/1", 1.0, "test-license"],
+            )
 
-def utc_now() -> datetime:
-    return datetime.now(timezone.utc)
+    @classmethod
+    def tearDownClass(cls):
+        with psycopg.connect(os.environ["DATABASE_URL"]) as conn:
+            conn.execute("DELETE FROM businesses WHERE business_id=%s", [cls.business_id])
+            conn.execute("DELETE FROM source_registry WHERE source_id=%s", [cls.source_id])
 
+    def test_search_filters_pagination_and_persian_phone(self):
+        rows,total=self.repository.search(q="۰۹۱۲",category="shop:convenience",
+            city="دزفول",region="خوزستان",country_code="IR",active=True,
+            south=32.0,west=48.0,north=33.0,east=49.0,limit=1,offset=0)
+        self.assertEqual(total,1)
+        self.assertEqual(rows[0]["business_id"],self.business_id)
+        self.assertEqual(self.repository.search(limit=1,offset=1)[1],1)
 
-class SourceKind(StrEnum):
-    OFFICIAL_API = "official_api"
-    OFFICIAL_DIRECTORY = "official_directory"
-    OPEN_DATA = "open_data"
-    WEBSITE = "website"
-    MANUAL = "manual"
+    def test_detail_returns_sources_and_field_provenance(self):
+        item=self.repository.get(self.business_id)
+        self.assertEqual(item["name"],"فروشگاه آزمایشی")
+        self.assertEqual(item["sources"][0]["source_record_id"],"test/1")
+        self.assertEqual(item["provenance"][0]["field_name"],"name")
+        self.assertEqual(item["provenance"][0]["license_id"],"test-license")
 
-
-@dataclass(frozen=True, slots=True)
-class FieldProvenance:
-    """منشأ مقدار یک فیلد؛ value عمداً در مدل Business نگهداری می‌شود."""
-
-    source_id: str
-    observed_at: datetime
-    source_record_id: str | None = None
-    source_url: str | None = None
-    confidence: float | None = None
-    license_id: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.source_id.strip():
-            raise ValueError("source_id نباید خالی باشد")
-        if self.observed_at.tzinfo is None:
-            raise ValueError("observed_at باید timezone-aware باشد")
-        if self.confidence is not None and not 0.0 <= self.confidence <= 1.0:
-            raise ValueError("confidence باید بین 0 و 1 باشد")
-
-
-@dataclass(frozen=True, slots=True)
-class SourceDefinition:
-    source_id: str
-    name: str
-    kind: SourceKind
-    homepage: str | None
-    license_id: str
-    terms_url: str | None = None
-    attribution: str | None = None
-    enabled: bool = False
-    reviewed_at: datetime | None = None
-    notes: str | None = None
-    endpoint_url: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.source_id.strip() or not self.name.strip():
-            raise ValueError("شناسه و نام منبع الزامی است")
-        if not self.license_id.strip():
-            raise ValueError("وضعیت مجوز منبع باید صریح باشد")
-        if self.reviewed_at is not None and self.reviewed_at.tzinfo is None:
-            raise ValueError("reviewed_at باید timezone-aware باشد")
-
-
-@dataclass(frozen=True, slots=True)
-class BusinessSource:
-    """اتصال یک رکورد کسب‌وکار به رکورد خام یک منبع."""
-
-    business_id: UUID
-    source_id: str
-    source_record_id: str
-    source_url: str | None
-    observed_at: datetime
-    raw_payload_hash: str | None = None
-
-    def __post_init__(self) -> None:
-        if not self.source_id.strip() or not self.source_record_id.strip():
-            raise ValueError("source_id و source_record_id الزامی هستند")
-        if self.observed_at.tzinfo is None:
-            raise ValueError("observed_at باید timezone-aware باشد")
+    def test_stats_and_facets_read_postgres_data(self):
+        stats=self.repository.stats()
+        facets=self.repository.facets()
+        self.assertGreaterEqual(stats["total"],1)
+        self.assertIn("دزفول",facets["cities"])
+        self.assertIn("خوزستان",facets["regions"])
 
 
-@dataclass(slots=True)
-class Business:
-    """نمای استاندارد کسب‌وکار؛ بدون وابستگی به ORM یا منبع خاص."""
-
-    name: str
-    business_id: UUID = field(default_factory=uuid4)
-    legal_name: str | None = None
-    category: str | None = None
-    description: str | None = None
-    phone: str | None = None
-    website: str | None = None
-    email: str | None = None
-    address: str | None = None
-    city: str | None = None
-    region: str | None = None
-    country_code: str | None = None
-    postal_code: str | None = None
-    latitude: float | None = None
-    longitude: float | None = None
-    is_active: bool | None = None
-    first_seen_at: datetime = field(default_factory=utc_now)
-    last_seen_at: datetime = field(default_factory=utc_now)
-    provenance: dict[str, FieldProvenance] = field(default_factory=dict)
-    attributes: dict[str, Any] = field(default_factory=dict)
-
-    def __post_init__(self) -> None:
-        if not isinstance(self.business_id, UUID):
-            self.business_id = UUID(str(self.business_id))
-        for field_name, provenance in self.provenance.items():
-            if not isinstance(provenance, FieldProvenance):
-                raise TypeError(f"provenance[{field_name}] باید FieldProvenance باشد")
+if __name__ == "__main__":
+    unittest.main()
