@@ -1,4 +1,6 @@
 import asyncio
+import threading
+import time
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -131,6 +133,30 @@ class OSMAdapterTests(unittest.IsolatedAsyncioTestCase):
             from myd_bizdata.sdk import AsyncRateLimiter, ExtractionContext
             with self.assertRaises(PermanentExtractionError):
                 await instance.extract(ExtractionContext(source, AsyncRateLimiter(0)))
+
+
+    async def test_requests_from_same_adapter_instance_are_serialized(self):
+        instance = adapter()
+        active = 0
+        maximum = 0
+        guard = threading.Lock()
+
+        def fake_request():
+            nonlocal active, maximum
+            with guard:
+                active += 1
+                maximum = max(maximum, active)
+            time.sleep(0.03)
+            with guard:
+                active -= 1
+            return {"elements": []}
+
+        source = approved_source()
+        from myd_bizdata.sdk import AsyncRateLimiter, ExtractionContext
+        context = ExtractionContext(source, AsyncRateLimiter(0))
+        with patch.object(instance, "_request_json", side_effect=fake_request):
+            await asyncio.gather(instance.extract(context), instance.extract(context))
+        self.assertEqual(maximum, 1)
 
     async def test_overpass_429_is_not_retried_inside_adapter(self):
         instance = adapter()
