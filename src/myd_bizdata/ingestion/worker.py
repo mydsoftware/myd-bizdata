@@ -59,6 +59,10 @@ class IngestionWorker:
                 raise PermanentExtractionError(
                     f"برای منبع {source_id!r} در این Worker هیچ Adapter ثبت نشده است"
                 )
+            if getattr(adapter, "source_id", None) != source_id:
+                raise PermanentExtractionError(
+                    "شناسه Adapter با شناسه منبع Job یکسان نیست"
+                )
             source = self.runner.registry.get(source_id)
             adapter_endpoint = getattr(adapter, "endpoint", None)
             if adapter_endpoint is not None and source.endpoint_url != adapter_endpoint:
