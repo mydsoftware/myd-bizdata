@@ -27,7 +27,7 @@ def json_value(value: Any):
 def serialize(row): return {k:json_value(v) for k,v in row.items()}
 
 def safe_spreadsheet_cell(value):
-    if isinstance(value, str) and value.startswith(("=", "+", "-", "@", "\\t", "\\r")):
+    if isinstance(value, str) and value.startswith(("=", "+", "-", "@")):
         return "'" + value
     return value
 
@@ -110,7 +110,7 @@ def export_xlsx(q:str|None=None,category:str|None=None,city:str|None=None,region
     except DatabaseNotConfigured as exc: raise HTTPException(503,detail=str(exc)) from exc
     book=Workbook(); sheet=book.active; sheet.title="کسب‌وکارها"
     sheet.append([label for _,label in COLUMNS])
-    for row in rows: sheet.append([safe_spreadsheet_cell(str(json_value(row.get(key)))) if row.get(key) is not None else None for key,_ in COLUMNS])
+    for row in rows: sheet.append([safe_spreadsheet_cell(json_value(row.get(key))) if row.get(key) is not None else None for key,_ in COLUMNS])
     sheet.freeze_panes="A2"; sheet.auto_filter.ref=sheet.dimensions
     for column in sheet.columns:
         width=min(max(max(len(str(cell.value or "")) for cell in column)+2,12),42)
