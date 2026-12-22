@@ -159,7 +159,7 @@ class RunnerTests(unittest.IsolatedAsyncioTestCase):
             await self.runner.run(adapter)
 
     async def test_empty_result_is_valid(self):
-        report = await self.runner.run(DemoAdapter([]))
+        report = await self.runner.run(DemoAdapter([[]]))
         self.assertEqual(report.record_count, 0)
 
 
