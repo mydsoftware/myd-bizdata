@@ -9,7 +9,7 @@
 - `ExtractedRecord`: اتصال Business استاندارد به BusinessSource.
 - `ExtractionReport`: گزارش نتیجه، تعداد رکورد، تعداد تلاش و مدت اجرا.
 - `ExtractionRunner`: دروازه منبع، کنترل نرخ، retry و اعتبارسنجی خروجی.
-- `AsyncRateLimiter`: حداقل فاصله میان شروع درخواست‌ها؛ بدون وابستگی به HTTP client.
+- `AsyncRateLimiter`: حداقل فاصله میان شروع درخواست‌ها؛ از طریق `context.rate_limiter.acquire()` در اختیار Adapter قرار می‌گیرد تا پیش از تک‌تک درخواست‌های شبکه فراخوانی شود.
 - `RetryPolicy`: exponential backoff با سقف مشخص و allowlist خطاهای قابل retry.
 - خطاهای متمایز برای خطای موقت، دائمی، قرارداد Adapter و منبع تأییدنشده.
 - نمونه Adapter بدون شبکه در `examples/demo_adapter.py`.
@@ -33,7 +33,7 @@
 
 ## محدودیت‌ها و تصمیم‌های آگاهانه
 - قرارداد فعلی batch-based است؛ برای منابع بسیار حجیم، streaming/checkpoint در فاز اتوماسیون و Worker بررسی می‌شود.
-- rate limiter فعلاً درون‌پردازه‌ای و به‌ازای هر source در هر Runner است؛ محدودسازی چندپردازه‌ای/چندسروری به صف توزیع‌شده موکول است.
+- rate limiter فعلاً درون‌پردازه‌ای و به‌ازای هر source در هر Runner است؛ Adapter باید آن را برای هر درخواست فراخوانی کند. محدودسازی چندپردازه‌ای/چندسروری به صف توزیع‌شده موکول است.
 - timeout، circuit breaker، persistent run history و telemetry خارجی در این فاز اضافه نشده‌اند.
 - هیچ Adapter زنده یا اتصال به منبع واقعی ساخته نشده است.
 
