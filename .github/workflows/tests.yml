@@ -1,4 +1,4 @@
-name: Core, SDK and dashboard tests
+name: Core, SDK, dashboard and ingestion tests
 
 on:
   push:
@@ -38,6 +38,7 @@ jobs:
         run: |
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0001_initial.sql
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0002_dashboard_search_indexes.sql
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f migrations/0003_ingestion_automation.sql
       - name: Run unit and PostgreSQL integration tests
         run: python -m unittest discover -s tests -v
       - name: Compile package

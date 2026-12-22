@@ -5,6 +5,7 @@ from __future__ import annotations
 import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import datetime, timezone
+from uuid import UUID
 
 from myd_bizdata.core.models import BusinessSource
 from myd_bizdata.core.registry import SourceRegistry
@@ -39,7 +40,7 @@ class ExtractionRunner:
             self._limiters[source_id] = AsyncRateLimiter(self.min_interval_seconds)
         return self._limiters[source_id]
 
-    async def run(self, adapter: Extractor) -> ExtractionReport:
+    async def run(self, adapter: Extractor, *, run_id: UUID | None = None) -> ExtractionReport:
         source_id = adapter.source_id
         try:
             source = self.registry.get(source_id)
@@ -51,7 +52,10 @@ class ExtractionRunner:
                 f"منبع {source_id!r} فعال و دارای review ثبت‌شده نیست"
             )
 
-        context = ExtractionContext(source=source, rate_limiter=self._limiter_for(source_id))
+        context_kwargs = {"source": source, "rate_limiter": self._limiter_for(source_id)}
+        if run_id is not None:
+            context_kwargs["run_id"] = run_id
+        context = ExtractionContext(**context_kwargs)
         started_at = datetime.now(timezone.utc)
 
         for attempt in range(1, self.retry_policy.max_attempts + 1):
@@ -73,7 +77,6 @@ class ExtractionRunner:
                     raise ExtractionFailed(source_id, attempt, exc) from exc
                 await self._sleep(self.retry_policy.delay_for(attempt))
 
-        # حلقه فقط با return یا raise خارج می‌شود؛ این مسیر دفاعی است.
         raise ExtractionFailed(source_id, self.retry_policy.max_attempts, RuntimeError("unknown"))
 
     @staticmethod
@@ -90,3 +93,8 @@ class ExtractionRunner:
             if issues:
                 summary = ", ".join(f"{item.field}:{item.code}" for item in issues)
                 raise AdapterContractError(f"Business نامعتبر در رکورد {index}: {summary}")
+            for field_name, provenance in record.business.provenance.items():
+                if provenance.source_id != source_id:
+                    raise AdapterContractError(
+                        f"منشأ فیلد {field_name!r} در رکورد {index} با Adapter برابر نیست"
+                    )

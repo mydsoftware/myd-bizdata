@@ -53,6 +53,7 @@ class SourceDefinition:
     enabled: bool = False
     reviewed_at: datetime | None = None
     notes: str | None = None
+    endpoint_url: str | None = None
 
     def __post_init__(self) -> None:
         if not self.source_id.strip() or not self.name.strip():
@@ -61,6 +62,8 @@ class SourceDefinition:
             raise ValueError("وضعیت مجوز منبع باید صریح باشد")
         if self.reviewed_at is not None and self.reviewed_at.tzinfo is None:
             raise ValueError("reviewed_at باید timezone-aware باشد")
+        if self.endpoint_url is not None and not self.endpoint_url.startswith("https://"):
+            raise ValueError("endpoint_url منبع باید HTTPS باشد")
 
 
 @dataclass(frozen=True, slots=True)

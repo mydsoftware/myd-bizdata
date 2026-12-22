@@ -5,7 +5,7 @@ from uuid import uuid4
 from fastapi.testclient import TestClient
 from openpyxl import load_workbook
 
-from myd_bizdata.api.app import app, get_repository
+from myd_bizdata.api.app import app, get_repository, get_ingestion_repository
 
 
 class FakeRepository:
@@ -25,11 +25,17 @@ class FakeRepository:
         return {**self.items[0], "sources": [], "provenance": []}
 
 
+class FakeIngestionRepository:
+    def operational_status(self, limit=25):
+        return {"sources": [], "recent_runs": [], "jobs": {"queued": 2}}
+
+
 class DashboardApiTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.repository = FakeRepository()
         app.dependency_overrides[get_repository] = lambda: cls.repository
+        app.dependency_overrides[get_ingestion_repository] = lambda: FakeIngestionRepository()
         cls.client = TestClient(app)
     @classmethod
     def tearDownClass(cls): app.dependency_overrides.clear()
@@ -42,6 +48,11 @@ class DashboardApiTests(unittest.TestCase):
         config = self.client.get("/api/v1/config").json()
         self.assertIn("{z}/{x}/{y}", config["map_tile_url"])
         self.assertIn("OpenStreetMap", config["map_tile_attribution"])
+    def test_ingestion_operational_status(self):
+        response = self.client.get("/api/v1/ops/status?limit=10")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["jobs"]["queued"], 2)
+
     def test_stats_facets_and_search(self):
         self.assertEqual(self.client.get("/api/v1/stats").json()["total"], 1)
         self.assertEqual(self.client.get("/api/v1/facets").json()["cities"], ["دزفول"])
