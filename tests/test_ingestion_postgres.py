@@ -115,6 +115,10 @@ class IngestionPostgresTests(unittest.TestCase):
         self.assertFalse(stored.enabled)
         self.assertIsNone(stored.reviewed_at)
         self.assertEqual(stored.endpoint_url, definition.endpoint_url)
+        with self.assertRaises(PermissionError):
+            self.repository.enqueue(source_id)
+        with self.assertRaises(PermissionError):
+            self.repository.schedule_source(source_id, interval_seconds=3600)
         with self.assertRaises(ValueError):
             self.repository.register_source(
                 replace(definition, endpoint_url="https://other.test/api")
