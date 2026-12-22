@@ -60,6 +60,7 @@ def build_osm_source(
             "terms separately. Commercial workloads must use a provider that "
             "explicitly permits them or a self-hosted instance."
         ),
+        endpoint_url=endpoint,
     )
 
 
