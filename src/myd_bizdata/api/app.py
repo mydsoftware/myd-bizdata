@@ -98,7 +98,7 @@ def export_csv(q:str|None=None,category:str|None=None,city:str|None=None,region:
     except DatabaseNotConfigured as exc: raise HTTPException(503,detail=str(exc)) from exc
     stream=io.StringIO(newline=""); writer=csv.writer(stream)
     writer.writerow([label for _,label in COLUMNS])
-    for row in rows: writer.writerow([safe_spreadsheet_cell(str(json_value(row.get(key)))) if row.get(key) is not None else "" for key,_ in COLUMNS])
+    for row in rows: writer.writerow([safe_spreadsheet_cell(json_value(row.get(key))) if row.get(key) is not None else "" for key,_ in COLUMNS])
     data="\ufeff"+stream.getvalue()
     return StreamingResponse(iter([data.encode("utf-8")]),media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition":'attachment; filename="myd-bizdata.csv"'})
