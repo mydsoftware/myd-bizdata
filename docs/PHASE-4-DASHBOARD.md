@@ -15,7 +15,8 @@
 - محافظت در برابر CSV/Excel formula injection و حفظ نوع عددی مختصات.
 - Repository مبتنی بر psycopg و queryهای پارامتری.
 - migration دوم برای indexهای جست‌وجو، فیلتر و مختصات.
-- تست‌های API و repository با fake repository؛ تست‌ها به PostgreSQL واقعی وابسته نیستند.
+- تست‌های API با fake repository برای تست سریع و تست‌های یکپارچه repository روی PostgreSQL واقعی در CI.
+- GitHub Actions سرویس PostgreSQL 16 را بالا می‌آورد، هر دو migration را واقعاً اجرا می‌کند و سپس تست‌های جست‌وجو، فیلتر، جزئیات، provenance، آمار و facetها را روی دیتابیس اجرا می‌کند.
 
 ## API
 - `GET /` — رابط داشبورد
@@ -51,6 +52,7 @@
 - [x] CSV و XLSX و محافظت formula injection
 - [x] API و repository PostgreSQL
 - [x] migration indexها
-- [x] تست‌های آفلاین API و repository
-- [ ] اجرای migration و آزمون end-to-end روی PostgreSQL واقعی
+- [x] تست API با fake repository
+- [x] تست واقعی migrationها و Repository روی PostgreSQL 16 در CI
+- [ ] اتصال به دیتابیس عملیاتی/محیط استقرار و آزمون end-to-end با داده واقعی
 - [ ] احراز هویت و مجوزدهی پیش از استقرار عمومی
