@@ -28,7 +28,7 @@ SENSITIVE_KEY = re.compile(
 PHONE_LIKE = re.compile(r"(?<!\w)(?:\+?\d[\d\s().-]{7,}\d)(?!\w)")
 EMAIL_LIKE = re.compile(r"(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b")
 SECRET_QUERY_KEYS = re.compile(
-    r"(token|key|auth|session|password|secret|signature|code)", re.IGNORECASE
+    r"(token|key|auth|session|password|secret|signature|code|phone|mobile|email)", re.IGNORECASE
 )
 
 
@@ -400,19 +400,21 @@ class InspectorApp:
         if not output:
             return
 
+        redact = self.redact_var.get()
         self.run_button.configure(state="disabled")
         self.status_var.set("در حال باز کردن صفحه و استخراج اطلاعات…")
 
         def worker():
             try:
-                data = capture_page(url, wait_seconds, self.redact_var.get())
+                data = capture_page(url, wait_seconds, redact)
                 Path(output).write_text(
                     json.dumps(data, ensure_ascii=False, indent=2),
                     encoding="utf-8",
                 )
                 self.root.after(0, lambda: self._done(output, data))
             except Exception as exc:
-                self.root.after(0, lambda: self._failed(str(exc)))
+                error_message = str(exc)
+                self.root.after(0, lambda message=error_message: self._failed(message))
 
         threading.Thread(target=worker, daemon=True).start()
 
