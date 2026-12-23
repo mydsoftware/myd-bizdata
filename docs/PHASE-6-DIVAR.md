@@ -1,6 +1,6 @@
 # فاز شش — اتصال داده‌های آگهی دیوار به MYD BizData
 
-وضعیت: **Parser و کنترل رضایت پیاده‌سازی شده؛ اتصال کامل صف/Worker و اجرای زنده هنوز نیازمند ممیزی منبع و مجوز رسمی است.**
+وضعیت: **Parser، سرویس Parse/Save و کنترل رضایت پیاده‌سازی شده‌اند؛ اتصال کامل صف/Worker و اجرای زنده هنوز نیازمند ممیزی منبع و مجوز رسمی است.**
 
 مخزن: `mydsoftware/myd-bizdata`  
 شاخه: `phase-6/divar-json-ingestion`
@@ -165,7 +165,7 @@ Adapter مستقل با شناسه پیشنهادی `divar.public_ads` و قرا
 
 ### تست‌ها
 
-- `tests/test_divar_json_adapter.py`: چهارده تست واحد برای parser، normalization، scope رضایت و جلوگیری از نشت JSON آگهی‌های دیگر؛ تمام شماره‌های fixture مصنوعی هستند.
+- `tests/test_divar_json_adapter.py`: شانزده تست واحد برای parser، normalization، scope رضایت و جلوگیری از نشت JSON آگهی‌های دیگر؛ تمام شماره‌های fixture مصنوعی هستند.
 - `tests/test_divar_consent_postgres.py`: هشت تست PostgreSQL برای enforce کردن رضایت در دیتابیس، محدودیت آگهی، لغو/کاهش scope و قیود شماره تماس.
 `tests/test_divar_json_adapter.py` چهارده سناریوی رگرسیون را پوشش می‌دهد: شماره در متن anchor با href پالایش‌شده، tel/sms، HTML anchor، رد JSON آگهی دیگر و اشیای sibling، mismatch شناسه، رضایت گروهی محدود/آینده‌نگر، لغو/انقضا، ارقام فارسی/عربی/بین‌المللی، تلفن ثابت، شماره نامعتبر/پالایش‌شده و بارگذاری دفتر رضایت.
 
@@ -180,7 +180,7 @@ Adapter مستقل با شناسه پیشنهادی `divar.public_ads` و قرا
 
 ## ۱۱. ذخیره‌سازی آگهی و شماره تماس
 
-- متد `IngestionRepository.persist_divar_snapshot` خروجی Parser را در یک تراکنش PostgreSQL ذخیره می‌کند.
+- سرویس `DivarJsonIngestionService.ingest` عملیات Parse و ذخیره‌سازی را یکپارچه می‌کند و متد `IngestionRepository.persist_divar_snapshot` خروجی را در یک تراکنش PostgreSQL ذخیره می‌کند.
 - مشخصات آگهی در `divar_ad_discoveries` نگهداری می‌شود؛ شماره‌ها فقط در `divar_ad_contacts` قرار می‌گیرند و با `ad_id` به آگهی متصل‌اند.
 - شماره همراه با نوع (موبایل/ثابت)، مسیر دقیق منبع مانند `links[0].text`، confidence و زمان مشاهده ذخیره می‌شود.
 - اگر شماره در JSON وجود داشته باشد اما Parser رضایت معتبر نداشته باشد، فقط خود آگهی با وضعیت `consent_required` ذخیره می‌شود و مقدار شماره در جدول تماس ثبت نمی‌شود.
