@@ -35,7 +35,7 @@ class KiwiExtensionTests(unittest.TestCase):
         self.assertIn("Displayed phone numbers are redacted", capture)
         self.assertIn("[0-9۰-۹٠-٩]", capture)
         self.assertIn("[0۰٠][9۹٩]", capture)
-        self.assertIn("[0-8۱-۸١-٨]", capture)
+        self.assertIn("[1-8۱-۸١-٨]", capture)
         self.assertIn("html_snapshot:html", capture)
         self.assertIn("visible_text:(document.body?.innerText||\"\").slice(0,MAX_TEXT)", capture)
 
