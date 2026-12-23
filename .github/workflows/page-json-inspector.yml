@@ -37,5 +37,15 @@ jobs:
         run: |
           python -m py_compile tools/page-json-inspector/app.py
           python -m py_compile tools/page-json-inspector-android/validate_capture.py
+      - name: Check Kiwi extension JavaScript
+        run: node --check tools/page-json-inspector-android/kiwi-extension/popup.js && node --check tools/page-json-inspector-android/kiwi-extension/capture.js
       - name: Run unit tests
         run: python -m unittest discover -s tests -p "test_*page_json_inspector.py" -v
+      - name: Package Kiwi extension
+        run: zip -r page-json-inspector-kiwi.zip tools/page-json-inspector-android/kiwi-extension
+      - name: Upload Kiwi extension package
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-json-inspector-kiwi
+          path: page-json-inspector-kiwi.zip
+          if-no-files-found: error
