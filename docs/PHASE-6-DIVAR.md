@@ -165,6 +165,8 @@ Adapter مستقل با شناسه پیشنهادی `divar.public_ads` و قرا
 
 ### تست‌ها
 
+- `tests/test_divar_json_adapter.py`: چهارده تست واحد برای parser، normalization، scope رضایت و جلوگیری از نشت JSON آگهی‌های دیگر؛ تمام شماره‌های fixture مصنوعی هستند.
+- `tests/test_divar_consent_postgres.py`: پنج تست PostgreSQL برای enforce کردن رضایت در دیتابیس، محدودیت آگهی، لغو/کاهش scope و قیود شماره تماس.
 `tests/test_divar_json_adapter.py` چهارده سناریوی رگرسیون را پوشش می‌دهد: شماره در متن anchor با href پالایش‌شده، tel/sms، HTML anchor، رد JSON آگهی دیگر و اشیای sibling، mismatch شناسه، رضایت گروهی محدود/آینده‌نگر، لغو/انقضا، ارقام فارسی/عربی/بین‌المللی، تلفن ثابت، شماره نامعتبر/پالایش‌شده و بارگذاری دفتر رضایت.
 
 ## ۱۰. موانع باقیمانده برای تکمیل اجرایی
