@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "MYD Page JSON Inspector",
+  "version": "1.0.0",
+  "description": "Capture the rendered DOM and embedded JSON of the active tab into a redacted JSON file.",
+  "permissions": [
+    "activeTab",
+    "scripting"
+  ],
+  "action": {
+    "default_title": "MYD Page JSON Inspector",
+    "default_popup": "popup.html"
+  }
+}

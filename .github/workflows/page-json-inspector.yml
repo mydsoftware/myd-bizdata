@@ -1,0 +1,51 @@
+name: Page JSON Inspector
+
+on:
+  pull_request:
+    paths:
+      - "tools/page-json-inspector/**"
+      - "tools/page-json-inspector-android/**"
+      - "tests/test_*page_json_inspector.py"
+      - ".github/workflows/page-json-inspector.yml"
+  push:
+    paths:
+      - "tools/page-json-inspector/**"
+      - "tools/page-json-inspector-android/**"
+      - "tests/test_*page_json_inspector.py"
+      - ".github/workflows/page-json-inspector.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: tools/page-json-inspector/requirements.txt
+      - name: Install dependencies
+        run: python -m pip install -r tools/page-json-inspector/requirements.txt
+      - name: Compile applications
+        run: |
+          python -m py_compile tools/page-json-inspector/app.py
+          python -m py_compile tools/page-json-inspector-android/validate_capture.py
+      - name: Check Kiwi extension JavaScript
+        run: node --check tools/page-json-inspector-android/kiwi-extension/popup.js && node --check tools/page-json-inspector-android/kiwi-extension/capture.js
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -p "test_*page_json_inspector.py" -v
+      - name: Package Kiwi extension
+        run: cd tools/page-json-inspector-android/kiwi-extension && zip -r "$GITHUB_WORKSPACE/page-json-inspector-kiwi.zip" .
+      - name: Upload Kiwi extension package
+        uses: actions/upload-artifact@v4
+        with:
+          name: page-json-inspector-kiwi
+          path: page-json-inspector-kiwi.zip
+          if-no-files-found: error
