@@ -15,26 +15,33 @@
 Bookmarklet فقط وضعیت فعلی صفحه را می‌بیند. پاسخ‌های XHR/Fetch که پیش از اجرای آن دریافت شده‌اند در دسترس نیستند؛ بنابراین network_json در این نسخه خالی است. برای capture شبکه از ابتدای بارگذاری، بعداً می‌توان یک userscript اختیاری و جداگانه اضافه کرد؛ این قابلیت را نباید با استخراج فعلی اشتباه گرفت.
 
 ## نصب و اجرا
-۱. در Termux فضای ذخیره‌سازی مشترک را فعال کنید:
+۱. ابزارهای پایه را نصب و شاخه آماده را دریافت کنید:
+
+    pkg update
+    pkg install git python
+    git clone --depth 1 --branch tool/page-json-inspector-cross-platform https://github.com/mydsoftware/myd-bizdata.git
+    cd myd-bizdata/tools/page-json-inspector-android
+
+۲. در Termux فضای ذخیره‌سازی مشترک را فعال کنید:
    
     termux-setup-storage
 
-۲. فایل capture_bookmarklet.js را از مخزن دریافت کنید و متن کامل آن را کپی کنید. این فایل یک URL از نوع javascript: است، نه فایل جاوااسکریپت معمولی.
+۳. فایل capture_bookmarklet.js را کپی کنید. در صورت نصب برنامه Termux:API و بسته آن، می‌توانید از دستور termux-clipboard-set < capture_bookmarklet.js استفاده کنید؛ در غیر این صورت محتوای فایل را با cat capture_bookmarklet.js نمایش دهید و کپی کنید. این فایل یک URL از نوع javascript: است، نه فایل جاوااسکریپت معمولی.
 
-۳. در مرورگر موبایل یک Bookmark جدید بسازید:
+۴. در مرورگر موبایل یک Bookmark جدید بسازید:
 - نام: MYD Page JSON Inspector
 - آدرس: تمام محتوای فایل capture_bookmarklet.js
 
 اگر مرورگر هنگام ذخیره، پیشوند javascript: را حذف کرد، هنگام ویرایش Bookmark آن را دوباره در ابتدای آدرس قرار دهید. بعضی مرورگرها اجرای bookmarklet را محدود می‌کنند؛ در آن مرورگر از یک مرورگر سازگار با bookmarklet استفاده کنید.
 
-۴. صفحه‌ای را که مجاز به بررسی آن هستید باز کنید، سپس Bookmark ساخته‌شده را اجرا کنید. فایل JSON در Downloads ذخیره می‌شود.
+۵. صفحه‌ای را که مجاز به بررسی آن هستید باز کنید، سپس Bookmark ساخته‌شده را اجرا کنید. فایل JSON در Downloads ذخیره می‌شود.
 
-۵. برای بررسی فایل در Termux:
+۶. برای بررسی فایل در Termux:
    
     pkg install python
     python ~/storage/shared/Download/validate_capture.py ~/storage/shared/Download/page-structure-....json
 
-فایل validate_capture.py را نیز از همین پوشه مخزن به Termux منتقل کنید. اگر نام فایل خروجی متفاوت است، مسیر واقعی آن را جایگزین کنید.
+فایل validate_capture.py در همان پوشه مخزن موجود است. مسیر واقعی فایل خروجی را به دستور اعتبارسنجی بدهید.
 
 ## قرارداد خروجی
 ساختار top-level با نسخه Windows مشترک است: schema_version, tool, captured_at, page, metadata, dom, visible_text, links, forms, embedded_json, network_json, javascript_errors, html_snapshot و html_truncated.
