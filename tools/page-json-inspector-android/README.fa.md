@@ -43,6 +43,14 @@ Bookmarklet فقط وضعیت فعلی صفحه را می‌بیند. پاسخ�
 
 فایل validate_capture.py در همان پوشه مخزن موجود است. مسیر واقعی فایل خروجی را به دستور اعتبارسنجی بدهید.
 
+
+## روش جایگزین برای Kiwi Browser (پیشنهادی)
+
+اگر Bookmarklet در مرورگر اجرا نشد یا صفحه فقط Reload شد، از افزونه محلی استفاده کنید:
+`kiwi-extension/README.fa.md`
+
+این افزونه از `activeTab` و `chrome.scripting` استفاده می‌کند و اجرای آن از پنجره افزونه انجام می‌شود؛ دیگر نیازی به اجرای URL طولانی `javascript:` از نوار آدرس نیست. ابتدا پوشه افزونه را روی گوشی دریافت و Extract کنید، سپس از `kiwi://extensions` و گزینه Load unpacked نصب کنید. اگر این گزینه در نسخه Kiwi شما وجود ندارد، این روش در آن نسخه پشتیبانی نمی‌شود.
+
 ## قرارداد خروجی
 ساختار top-level با نسخه Windows مشترک است: schema_version, tool, captured_at, page, metadata, dom, visible_text, links, forms, embedded_json, network_json, javascript_errors, html_snapshot و html_truncated.
 
