@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timedelta, timezone
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from uuid import UUID, uuid4
 
 import psycopg
@@ -13,6 +13,9 @@ from psycopg.types.json import Jsonb
 
 from myd_bizdata.core.models import SourceDefinition, SourceKind
 from myd_bizdata.sdk.contracts import ExtractedRecord
+
+if TYPE_CHECKING:
+    from myd_bizdata.adapters.divar_json import DivarAdSnapshot
 
 
 class IngestionRepository:
@@ -312,6 +315,106 @@ class IngestionRepository:
                          provenance.source_url or source_record.source_url,
                          provenance.observed_at, provenance.confidence, provenance.license_id],
                     )
+        return counts
+
+    def persist_divar_snapshot(self, snapshot: "DivarAdSnapshot") -> dict[str, int]:
+        """Persist a Divar ad snapshot and consent-authorized contacts atomically.
+
+        Ad metadata is retained even when no contact is available. Contact values
+        are written only when the parser marks the snapshot as consented and the
+        database contains a matching, currently valid consent grant.
+        """
+        if not snapshot.ad_id or not snapshot.url:
+            raise ValueError("شناسه و URL آگهی برای ذخیره‌سازی الزامی هستند")
+        if snapshot.contact_status not in {
+            "phone_unavailable", "consent_required", "consented_contact", "not_applicable"
+        }:
+            raise ValueError("وضعیت تماس آگهی نامعتبر است")
+        if snapshot.contacts and snapshot.contact_status != "consented_contact":
+            raise PermissionError("ذخیره شماره بدون وضعیت رضایت معتبر مجاز نیست")
+        if snapshot.contact_status == "consented_contact" and not snapshot.contacts:
+            raise ValueError("وضعیت consented_contact بدون شماره معتبر است")
+
+        counts = {"ads_inserted": 0, "ads_updated": 0, "contacts_inserted": 0,
+                  "contacts_updated": 0, "contacts_unchanged": 0}
+        with self._connect() as conn:
+            existing = conn.execute(
+                "SELECT ad_id FROM divar_ad_discoveries WHERE ad_id=%s FOR UPDATE",
+                [snapshot.ad_id],
+            ).fetchone()
+            conn.execute(
+                """
+                INSERT INTO divar_ad_discoveries
+                    (ad_id,ad_url,title,advertiser_id,first_seen_at,last_seen_at,
+                     payload_sha256,contact_status)
+                VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                ON CONFLICT (ad_id) DO UPDATE SET
+                    ad_url=EXCLUDED.ad_url,
+                    title=COALESCE(EXCLUDED.title,divar_ad_discoveries.title),
+                    advertiser_id=COALESCE(EXCLUDED.advertiser_id,divar_ad_discoveries.advertiser_id),
+                    first_seen_at=LEAST(divar_ad_discoveries.first_seen_at,EXCLUDED.first_seen_at),
+                    last_seen_at=GREATEST(divar_ad_discoveries.last_seen_at,EXCLUDED.last_seen_at),
+                    payload_sha256=EXCLUDED.payload_sha256,
+                    contact_status=EXCLUDED.contact_status,
+                    updated_at=now()
+                """,
+                [snapshot.ad_id, snapshot.url, snapshot.title, snapshot.advertiser_id,
+                 snapshot.captured_at, snapshot.captured_at, snapshot.payload_sha256,
+                 snapshot.contact_status],
+            )
+            counts["ads_updated" if existing else "ads_inserted"] = 1
+
+            if not snapshot.contacts:
+                return counts
+
+            grant = conn.execute(
+                """
+                SELECT g.grant_id
+                  FROM divar_contact_consents AS g
+                  LEFT JOIN divar_contact_consent_ads AS ga
+                    ON ga.grant_id=g.grant_id AND ga.ad_id=%s
+                 WHERE g.revoked_at IS NULL
+                   AND g.granted_at <= %s AND g.granted_at <= now()
+                   AND (g.expires_at IS NULL OR
+                        (g.expires_at > %s AND g.expires_at > now()))
+                   AND (
+                       (g.scope='ad' AND g.ad_id=%s)
+                       OR
+                       (g.scope='advertiser'
+                        AND g.advertiser_id=%s
+                        AND (g.include_future_ads=TRUE OR ga.ad_id IS NOT NULL))
+                   )
+                 ORDER BY CASE WHEN g.scope='ad' THEN 0 ELSE 1 END,
+                          g.granted_at DESC
+                 LIMIT 1
+                 FOR SHARE OF g
+                """,
+                [snapshot.ad_id, snapshot.captured_at, snapshot.captured_at,
+                 snapshot.ad_id, snapshot.advertiser_id],
+            ).fetchone()
+            if grant is None:
+                raise PermissionError(
+                    "شماره در Parser تأیید شده، اما مجوز معتبر متناظر در پایگاه داده وجود ندارد"
+                )
+
+            for contact in snapshot.contacts:
+                result = conn.execute(
+                    """
+                    INSERT INTO divar_ad_contacts
+                        (contact_id,ad_id,phone_normalized,phone_kind,consent_grant_id,
+                         source_path,confidence,observed_at)
+                    VALUES (%s,%s,%s,%s,%s,%s,%s,%s)
+                    ON CONFLICT (ad_id,phone_normalized) DO UPDATE SET
+                        consent_grant_id=EXCLUDED.consent_grant_id,
+                        source_path=EXCLUDED.source_path,
+                        confidence=GREATEST(divar_ad_contacts.confidence,EXCLUDED.confidence),
+                        observed_at=GREATEST(divar_ad_contacts.observed_at,EXCLUDED.observed_at)
+                    RETURNING (xmax = 0) AS inserted
+                    """,
+                    [uuid4(), snapshot.ad_id, contact.value, contact.kind, grant["grant_id"],
+                     contact.source_path, contact.confidence, snapshot.captured_at],
+                ).fetchone()
+                counts["contacts_inserted" if result["inserted"] else "contacts_updated"] += 1
         return counts
 
     def finish_run(self, *, run_id: UUID, attempts: int, records_seen: int,
