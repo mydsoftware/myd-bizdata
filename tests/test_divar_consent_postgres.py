@@ -1,10 +1,13 @@
 """PostgreSQL integration tests for Divar consent enforcement."""
 import os
 import unittest
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import psycopg
+
+from myd_bizdata.adapters.divar_json import ConsentGrant, parse_divar_snapshot
+from myd_bizdata.ingestion.repository import IngestionRepository
 
 DATABASE_URL = os.getenv("DATABASE_URL")
 
@@ -50,6 +53,83 @@ class DivarConsentPostgresTests(unittest.TestCase):
                 [uuid4(), ad_id or self.ad_id, phone, kind, grant_id or self.grant_id,
                  "links[0].text", 0.99, self.now],
             )
+
+    def _parsed_snapshot(self, *, with_parser_consent):
+        data = {
+            "captured_at": self.now.isoformat(),
+            "page": {
+                "url": f"https://divar.ir/v/test/{self.ad_id}",
+                "title": "آگهی تست",
+            },
+            "links": [{
+                "text": "تماس با ۰۹۱۲۳۴۵۶۷۸۹",
+                "href": "tel:[PHONE_REDACTED]",
+            }],
+            "embedded_json": [],
+            "html_snapshot": "",
+        }
+        grants = ()
+        if with_parser_consent:
+            grants = (ConsentGrant(
+                grant_id=str(self.grant_id),
+                scope="ad",
+                evidence_ref="reviewed-consent-evidence",
+                granted_at=self.now - timedelta(seconds=1),
+                ad_id=self.ad_id,
+            ),)
+        return parse_divar_snapshot(
+            data,
+            expected_ad_id=self.ad_id,
+            consent_grants=grants,
+            advertiser_id=self.advertiser_id,
+            now=self.now,
+        )
+
+    def test_repository_persists_consented_phone_and_deduplicates(self):
+        self._grant(ad_id=self.ad_id)
+        snapshot = self._parsed_snapshot(with_parser_consent=True)
+        repository = IngestionRepository(DATABASE_URL)
+        first = repository.persist_divar_snapshot(snapshot)
+        second = repository.persist_divar_snapshot(snapshot)
+        self.assertEqual(first["contacts_inserted"], 1)
+        self.assertEqual(second["contacts_updated"], 1)
+        with psycopg.connect(DATABASE_URL) as conn:
+            self.assertEqual(conn.execute(
+                "SELECT count(*) FROM divar_ad_contacts WHERE ad_id=%s",
+                [self.ad_id],
+            ).fetchone()[0], 1)
+            row = conn.execute(
+                "SELECT phone_normalized,source_path FROM active_divar_ad_contacts "
+                "WHERE ad_id=%s",
+                [self.ad_id],
+            ).fetchone()
+            self.assertEqual(row, ("09123456789", "links[0].text"))
+
+    def test_repository_saves_ad_but_not_phone_without_consent(self):
+        snapshot = self._parsed_snapshot(with_parser_consent=False)
+        repository = IngestionRepository(DATABASE_URL)
+        result = repository.persist_divar_snapshot(snapshot)
+        self.assertEqual(result["ads_updated"], 1)
+        with psycopg.connect(DATABASE_URL) as conn:
+            self.assertEqual(conn.execute(
+                "SELECT contact_status FROM divar_ad_discoveries WHERE ad_id=%s",
+                [self.ad_id],
+            ).fetchone()[0], "consent_required")
+            self.assertEqual(conn.execute(
+                "SELECT count(*) FROM divar_ad_contacts WHERE ad_id=%s",
+                [self.ad_id],
+            ).fetchone()[0], 0)
+
+    def test_repository_requires_database_grant_even_if_parser_was_authorized(self):
+        snapshot = self._parsed_snapshot(with_parser_consent=True)
+        repository = IngestionRepository(DATABASE_URL)
+        with self.assertRaises(PermissionError):
+            repository.persist_divar_snapshot(snapshot)
+        with psycopg.connect(DATABASE_URL) as conn:
+            self.assertEqual(conn.execute(
+                "SELECT count(*) FROM divar_ad_contacts WHERE ad_id=%s",
+                [self.ad_id],
+            ).fetchone()[0], 0)
 
     def test_single_ad_consent_allows_contact_then_revocation_purges_it(self):
         self._grant(ad_id=self.ad_id)
