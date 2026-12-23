@@ -30,6 +30,9 @@ class KiwiExtensionTests(unittest.TestCase):
         ):
             self.assertIn(field, capture)
         self.assertIn("network_json:[]", capture)
+        self.assertIn("contactButton.click()", capture)
+        self.assertIn("contact_action:contactAction", capture)
+        self.assertIn("Displayed phone numbers are redacted", capture)
 
 
 if __name__ == "__main__":
