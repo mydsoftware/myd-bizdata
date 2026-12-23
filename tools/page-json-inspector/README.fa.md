@@ -30,14 +30,14 @@
 
 ```powershell
 cd tools\page-json-inspector
-py -3.11 -m venv .venv
+py -3.14 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python -m playwright install chromium
 python app.py
 ```
 
-برای Python 3.12 یا 3.13 نیز قابل استفاده است. در صورت استفاده از mirror پکیج:
+نسخه‌های Python 3.11 تا 3.14 در CI پروژه بررسی می‌شوند؛ برای محیط فعلی می‌توان از Python 3.14 استفاده کرد. در صورت استفاده از mirror پکیج:
 
 ```powershell
 python -m pip install -i https://mirror-pypi.runflare.com/simple -r requirements.txt
