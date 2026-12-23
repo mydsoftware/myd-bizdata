@@ -57,7 +57,7 @@ CREATE TABLE IF NOT EXISTS divar_ad_contacts (
     confidence DOUBLE PRECISION NOT NULL CHECK (confidence BETWEEN 0 AND 1),
     observed_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-    UNIQUE (ad_id,phone_normalized,consent_grant_id)
+    UNIQUE (ad_id,phone_normalized)
 );
 CREATE INDEX IF NOT EXISTS divar_ad_contacts_ad_idx
   ON divar_ad_contacts (ad_id,observed_at DESC);
