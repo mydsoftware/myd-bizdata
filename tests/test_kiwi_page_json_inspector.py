@@ -33,6 +33,9 @@ class KiwiExtensionTests(unittest.TestCase):
         self.assertIn("contactButton.click()", capture)
         self.assertIn("contact_action:contactAction", capture)
         self.assertIn("Displayed phone numbers are redacted", capture)
+        self.assertIn("[0-9۰-۹٠-٩]", capture)
+        self.assertIn("html_snapshot:html", capture)
+        self.assertIn("visible_text:(document.body?.innerText||\"\").slice(0,MAX_TEXT)", capture)
 
 
 if __name__ == "__main__":
