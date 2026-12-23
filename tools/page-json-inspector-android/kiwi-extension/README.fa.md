@@ -4,15 +4,14 @@
 
 ## نصب در Kiwi
 
-1. پوشه `kiwi-extension` را روی گوشی دریافت و از حالت فشرده خارج کنید؛ ساختار پوشه باید شامل `manifest.json`، `popup.html`، `popup.js` و `capture.js` باشد.
-2. در Kiwi آدرس `kiwi://extensions` را باز کنید.
-3. Developer mode را فعال کنید.
-4. گزینه Load unpacked را بزنید و خود پوشه `kiwi-extension` را انتخاب کنید.
-5. صفحه آگهی موردنظر را باز کنید.
-6. از منوی Extensions افزونه MYD Page JSON Inspector را باز کنید و «استخراج و ذخیره JSON» را بزنید.
-7. فایل با نام `page-structure-*.json` در Downloads ذخیره می‌شود.
+1. فایل ZIP افزونه را از بخش Artifacts اجرای CI با نام `page-json-inspector-kiwi` دریافت کنید. لینک اجرای CI در مخزن پروژه قرار دارد.
+2. در Kiwi از منوی سه‌نقطه وارد Extensions شوید و Developer mode را فعال کنید.
+3. گزینه `+ (from .zip/.crx/.user.js)` را انتخاب کنید و فایل ZIP را بدهید. نیازی به Extract دستی نیست؛ فایل ZIP باید `manifest.json` را در ریشه داشته باشد.
+4. صفحه آگهی موردنظر را باز کنید.
+5. از منوی Extensions افزونه MYD Page JSON Inspector را باز کنید و «استخراج و ذخیره JSON» را بزنید.
+6. فایل با نام `page-structure-*.json` در Downloads ذخیره می‌شود.
 
-اگر نسخه Kiwi گزینه Load unpacked را ارائه نمی‌کند، این روش در آن نسخه قابل نصب نیست؛ از نصب APK یا افزونه ناشناس خودداری کنید.
+اگر نسخه نصب‌شده Kiwi گزینه واردکردن ZIP را ندارد، این روش در آن نسخه قابل نصب نیست؛ از نصب APK یا افزونه ناشناس خودداری کنید.
 
 ## محدودیت‌ها
 
