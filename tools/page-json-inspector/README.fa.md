@@ -1,74 +1,43 @@
-# ابزار استخراج ساختار صفحه و JSON
+# ابزار چندسکویی استخراج ساختار صفحه و JSON
 
-این ابزار یک برنامه دسکتاپ مستقل پایتون است. URL یک صفحه را وارد می‌کنید، صفحه در Chromium واقعی با Playwright باز می‌شود و خروجی ساختاریافته در یک فایل JSON ذخیره می‌شود.
+این ابزار یک snapshot ساختاریافته از صفحه‌ای که مجاز به بررسی آن هستید تولید می‌کند. قرارداد پایه JSON در Windows و Android یکسان است؛ روش capture متناسب با سیستم‌عامل فرق می‌کند.
 
-## خروجی چه چیزهایی دارد؟
+## انتخاب محیط اجرا
+- **Windows:** رابط دسکتاپ Tkinter و Chromium از طریق Playwright؛ استخراج DOM، JSON تعبیه‌شده و پاسخ‌های JSON مربوط به XHR/Fetch همان مبدأ.
+- **Android / Termux:** bookmarklet در مرورگر موبایل؛ استخراج DOM فعلی، metadata، لینک‌ها، فرم‌ها، JSON تعبیه‌شده و HTML. فایل مستقیماً در Downloads ذخیره می‌شود. راهنما و فایل‌ها در tools/page-json-inspector-android/README.fa.md هستند.
 
-- مشخصات صفحه: URL اولیه و نهایی، عنوان، زمان استخراج، وضعیت پاسخ اصلی و زبان
-- متادیتا و لینک canonical
-- نمای درختی DOM شامل نام تگ، ویژگی‌های مهم، متن مستقیم، مسیر CSS و فرزندان
-- متن قابل‌مشاهده صفحه
-- لینک‌ها و فرم‌ها (بدون مقدار واردشده در فیلدها)
-- اسکریپت‌های JSON قابل‌تشخیص، از جمله JSON-LD و داده‌های JSON تعبیه‌شده
-- پاسخ‌های JSON درخواست‌های XHR/Fetch همان مبدأ، با محدودیت حجم
-- خطاهای JavaScript صفحه
-- HTML رندرشده برای بررسی دقیق‌تر، با سقف حجم مشخص
+هر دو نسخه از schema_version=1.0 و فیلدهای پایه یکسان استفاده می‌کنند. نسخه Android به‌دلیل محدودیت مرورگر موبایل، پاسخ‌های قبلی XHR/Fetch را ثبت نمی‌کند و network_json آن خالی است؛ این تفاوت در tool.platform و capture_notes روشن می‌شود.
+
+## قابلیت‌های نسخه Windows
+- مشخصات صفحه، metadata و canonical
+- DOM درختی شامل تگ، ویژگی‌های مهم، متن مستقیم، مسیر CSS و فرزندان
+- متن قابل‌مشاهده، لینک‌ها و ساختار فرم‌ها (بدون مقدار فیلدها)
+- JSONهای تعبیه‌شده و پاسخ‌های JSON درخواست‌های XHR/Fetch همان مبدأ
+- خطاهای JavaScript و HTML رندرشده با سقف حجم
+- پوشاندن پیش‌فرض مقادیر حساس
 
 ## محدوده و حریم خصوصی
-
 - فقط URLهای HTTP و HTTPS پذیرفته می‌شوند.
-- ابزار هیچ کلیک، ارسال فرم، ورود به حساب یا تعامل خودکاری انجام نمی‌دهد.
-- CAPTCHA، ورود، محدودیت نرخ، دیوار پرداخت یا کنترل ضدربات دور زده نمی‌شود.
+- هیچ ورود، کلیک، ارسال فرم یا دور زدن CAPTCHA، محدودیت نرخ، paywall یا کنترل ضدربات انجام نمی‌شود.
 - کوکی‌ها، هدرهای احراز هویت، localStorage و sessionStorage ذخیره نمی‌شوند.
-- پاسخ‌های شبکه فقط برای XHR/Fetch و فقط از مبدأ نهایی صفحه ثبت می‌شوند.
-- گزینه پوشاندن مقادیر حساس به‌صورت پیش‌فرض فعال است؛ مقادیر فیلدهایی مانند تلفن، ایمیل، رمز و token و رشته‌های شبیه شماره/ایمیل پوشانده می‌شوند. برای تحلیل ساختار، معمولاً همین حالت کافی است.
-- فقط صفحاتی را بررسی کنید که اجازه دسترسی و بررسی آن‌ها را دارید. خروجی ممکن است شامل محتوای شخصیِ قابل‌مشاهده باشد؛ پیش از ارسال فایل آن را بازبینی کنید.
+- خروجی ممکن است شامل محتوای شخصیِ قابل‌مشاهده باشد؛ پیش از ارسال فایل آن را بازبینی کنید.
 
-## نصب در ویندوز
+## نصب در Windows
+    cd tools\\page-json-inspector
+    py -3.14 -m venv .venv
+    .\\.venv\\Scripts\\Activate.ps1
+    python -m pip install -r requirements.txt
+    python -m playwright install chromium
+    python app.py
 
-از PowerShell:
+در صورت نیاز به mirror:
+    python -m pip install -i https://mirror-pypi.runflare.com/simple -r requirements.txt
 
-```powershell
-cd tools\page-json-inspector
-py -3.14 -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-python -m playwright install chromium
-python app.py
-```
+## Android / Termux
+راهنمای نصب bookmarklet، ذخیره JSON و اعتبارسنجی فایل:
+tools/page-json-inspector-android/README.fa.md
 
-نسخه‌های Python 3.11 تا 3.14 در CI پروژه بررسی می‌شوند؛ برای محیط فعلی می‌توان از Python 3.14 استفاده کرد. در صورت استفاده از mirror پکیج:
+## قرارداد خروجی
+فیلدهای پایه عبارت‌اند از: schema_version, tool, captured_at, page, metadata, dom, visible_text, links, forms, embedded_json, network_json, javascript_errors, html_snapshot, html_truncated.
 
-```powershell
-python -m pip install -i https://mirror-pypi.runflare.com/simple -r requirements.txt
-```
-
-## استفاده
-
-1. URL کامل را وارد کنید؛ مانند `https://example.com/page`.
-2. زمان انتظار پس از بارگذاری را مشخص کنید.
-3. «پوشاندن مقادیر حساس» را روشن نگه دارید.
-4. روی «استخراج و ذخیره JSON» بزنید.
-5. مسیر فایل خروجی را انتخاب کنید.
-
-مرورگر Chromium به‌صورت قابل‌مشاهده باز می‌شود. پس از بارگذاری و زمان انتظار، داده‌ها ثبت و مرورگر بسته می‌شود.
-
-## ساختار کلی JSON
-
-```json
-{
-  "schema_version": "1.0",
-  "page": {},
-  "metadata": [],
-  "dom": {},
-  "visible_text": "",
-  "links": [],
-  "forms": [],
-  "embedded_json": [],
-  "network_json": [],
-  "javascript_errors": [],
-  "html_snapshot": ""
-}
-```
-
-این ابزار فقط snapshot صفحه را می‌سازد؛ هیچ Adapter، crawler، صف Job یا ذخیره‌سازی در MYD BizData را اجرا نمی‌کند. فایل JSON خروجی برای بررسی دستی و طراحی parser/Adapter به پروژه داده می‌شود.
+این ابزار crawler یا Adapter نیست و به دیتابیس/صف MYD BizData یا مخزن Divar Browser وابستگی ندارد.
