@@ -288,7 +288,8 @@ def capture_page(url: str, wait_seconds: float = 3.0, redact: bool = True) -> di
                 "schema_version": "1.0",
                 "tool": {
                     "name": "MYD Page JSON Inspector",
-                    "version": "1.0.0",
+                    "version": "1.1.0",
+                    "platform": "windows-desktop",
                     "sensitive_value_redaction": redact,
                     "limits": {
                         "max_dom_nodes": MAX_DOM_NODES,
